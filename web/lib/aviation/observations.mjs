@@ -24,3 +24,17 @@ export function mergeObservations(previous, incoming, now = Date.now()) {
  }
  return [...observations.values()];
 }
+
+// Selecting a plane pans the map and can change the queried area. A pending
+// response from that area must not discard the actual position just selected.
+export function selectedObservation(incoming, previous, id, now = Date.now()) {
+ if(!id)return null;
+ const candidates=[...incoming,previous].filter(aircraft=>{
+  if(aircraft?.id!==id)return false;
+  const age=now-Date.parse(aircraft.asOf);
+  return Number.isFinite(age)&&age>=-60000&&age<POSITION_TTL;
+ });
+ const newest=candidates.reduce((best,item)=>!best||Date.parse(item.asOf)>Date.parse(best.asOf)?item:best,null);
+ if(!newest)return null;
+ return incoming.includes(newest)?newest:{...newest,stale:true};
+}

@@ -48,7 +48,7 @@ export async function POST(request) {
     } else if (job.kind === 'brief') {
       if (job.input.facts.day !== todayKst().day) throw new Error('지난 날짜의 브리핑은 저장하지 않습니다')
       text = briefText(body.result)
-      const brief = assembleBrief(job.input.slot, job.input.facts, text, 'ai', { model: 'gpt-6.1-sol', provider: 'local-codex' })
+      const brief = assembleBrief(job.input.slot, job.input.facts, text, 'ai', { model: 'claude-opus-5-5', provider: 'local-claude' })
       result = { saved: !job.input.preview, preview: job.input.preview ? brief.text : undefined }
       if (!job.input.preview) { target = 'brief_log'; payload = { items: [brief] } }
     } else if (job.kind === 'probe') {

@@ -15,7 +15,7 @@ test('areas stay separated and existing/deep links keep their destination',()=>{
   assert.deepEqual(selectionFromHash('#terminal/macro'),{area:'terminal',page:'data'})
   assert.deepEqual(selectionFromHash('#terminal/calendar'),{area:'terminal',page:'calls'})
   assert.deepEqual(selectionFromHash('#research/123'),{area:'terminal',page:'research/123'})
-  assert.deepEqual(selectionFromHash('#terminal/board/12'),{area:'terminal',page:'research/12'})
+  assert.deepEqual(selectionFromHash('#terminal/board/12'),{area:'terminal',page:'board/12'})
   assert.deepEqual(selectionFromHash('',{area:'trading',page:'training'}),{area:'trading',page:'training'})
   for(const value of ['research/12/evil','board/0','board/9007199254740992','log/13','//evil','research/<script>'])assert.equal(selectionForPage(value),null)
 })
@@ -96,10 +96,4 @@ test('retired account links resolve to local administration in the native worksp
     assert.deepEqual(selectionFromHash('#trading/'+page),{area:'terminal',page:'admin'});
     assert(nativePages.has(selectionForPage(page).page));
   }
-});
-
-test('retired general board links open the research workspace without deleting stored posts',()=>{
-  assert.deepEqual(selectionForPage('board'),{area:'terminal',page:'research'});
-  assert.deepEqual(selectionFromHash('#board/42'),{area:'terminal',page:'research/42'});
-  assert.equal(nativePages.has('board'),false);
 });

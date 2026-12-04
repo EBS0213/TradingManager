@@ -132,9 +132,7 @@ def log(m):
 
 
 def _ua() -> dict:
-    who = os.environ.get('SEC_UA', '')
-    if not who or '@' not in who:
-        raise ValueError('SEC_UA에 본인 이름과 이메일을 설정하세요.')
+    who = os.environ.get('SEC_UA', 'TradingManager tradingmanagerkr@gmail.com')
     return {'User-Agent': who, 'Accept-Encoding': 'gzip, deflate'}
 
 

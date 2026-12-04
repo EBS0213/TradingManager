@@ -1,0 +1,44 @@
+TM26 Aviation — 2026-10-26
+
+REA: Official morluto/rea 6.8.0 inspected the user URL with an owned Chrome CDP session.
+The target returned a Cloudflare verification page; evidence is rea-observation.json.
+No claim of recovered FR24 source code or full feature parity.
+
+Live data: adsb.lol public API, independently implemented UI.
+https://www.adsb.lol/docs/open-data/api/
+https://github.com/adsblol/api
+ODbL 1.0 attribution provided in map and Data Sources.
+Actual initial request around 35.54,129.32 returned 133 aircraft before integration.
+No synthetic aircraft in live service.
+
+Features implemented:
+- /#terminal/aviation, initially Ulsan/Busan, zoom 6.
+- Map aircraft heading icons, search by callsign/registration/ICAO, aircraft-type and altitude/ground filters.
+- Map/list/table selection; aircraft altitude, ground speed, heading, vertical rate, squawk and actual observation time.
+- Optional metric units for detail and follow-selected-aircraft mode.
+- Preset regions, map center query button, fixed query radius 250 NM.
+- 30s refresh, pause/resume, selected aircraft session-observed tracks (60 positions).
+- Server fetch cache 30s, concurrent request coalescing, max8 in-flight regions and 64 cache entries, timeout12s.
+- Reject malformed, future and old positions; missing metrics remain missing.
+- Provider errors retain prior data explicitly labeled unavailable/stale. Missing positions are never synthesized.
+
+Not implemented / unavailable from current feed:
+FR24-specific schedules, origins/destinations, paid historical playback, weather/radar layers, 3D views and full global tracking parity.
+The current source is ADS-B community coverage and may differ from FR24; no guarantee of all aircraft or uninterrupted coverage.
+No FR24 subscription/API credits purchased or used. Official FR24 API is a distinct product.
+
+Local collector changes only apply to AIS. Aviation reads server-side and does not depend on this Mac staying awake.
+
+Deployment verification:
+Production dpl_7RdLrAC1WaHdvkvKPPh3PSMn4bEh, based on latest dpl_C4HYDvC1ykxzDZS7eCroTq42D5s2 (661 source files checksum-verified before integration).
+Production browser: 123 actual aircraft; map/list selection, search, altitude filter, pause/resume and mobile layout pass; no page errors.
+Maritime production browser: 1401 moving vessel markers with movement filter enabled; WCI 4585 USD/FEU, +100, +2.23%, dates 2026-10-15/2026-10-22 visible.
+AIS worker remains at ~/dev/tm26-maritime-20261026/scripts/maritime/collector (LaunchAgent com.tm26.maritime.collector), reads Key Secure Keychain item tm26-aisstream/AISSTREAM_API_KEY.
+Freight updater lives in this repo scripts/maritime/freight/update.py (LaunchAgent com.tm26.maritime.freight, 6h). Other nine freight indices remain unconnected.
+
+2026-10-26 regional map revision:
+- Bright OSM map, yellow heading-aware aircraft drawn on one canvas; spatial hit testing, safe tooltip text, selected session track.
+- Map movement debounced 800 ms; nine overlapping 250 NM receiver areas, deduplicated by ICAO and newest observation. Three concurrent provider requests, partial failures labelled. No global/satellite coverage claim.
+- Floating list/detail, 200 list rows (map retains all received aircraft), bounded single world, previous result retained while fetching.
+- Local real-provider browser verification: 1,783 received, 1,251 drawn in Europe viewport; selection details shown; no page errors. 10 aviation/maritime tests passed.
+- No FR24 private API, schedule, historical playback, weather or airport-delay data connected.

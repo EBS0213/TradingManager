@@ -21,3 +21,23 @@
 .multiSectorChart{padding:3px 5px 2px 0;gap:2px}.multiSectorChart svg{display:block;width:100%;height:0;flex:1 1 0;min-height:0}.multiSectorChart text{font-size:12px}.multiSectorChart .rsChartTitle{padding-left:8px;min-height:20px}.sectorSplit{grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr)}
 
 .rsList{border-right:1px solid var(--tm-divider-border,rgba(237,161,44,.3));padding:0}.rsListHeading{border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.3));padding:8px 10px}.rsList button{border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.3))!important;border-radius:0;padding:9px 10px}.rsChartTitle{border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.3));padding:5px 8px!important}.multiSectorChart{padding:0}.multiSectorChart svg{padding:3px;box-sizing:border-box}
+
+/* Slim one-row summary with refresh, a shorter sector panel and compact rows give the list most of the height. */
+.summary{display:flex;align-items:stretch;gap:7px;margin-bottom:7px;height:36px}
+.summary h1{margin:0;align-self:center;font-size:17px;color:#f7b955;white-space:nowrap;padding-right:4px}
+.summary>div{flex:1;margin:0!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;min-width:0}
+.summary>div>div{flex-direction:row!important;align-items:center;justify-content:space-between;gap:8px!important;padding:0 12px!important;min-width:0}
+.summary>div span{font-size:11px!important;white-space:nowrap}
+.summary>div strong{font-size:16px!important;white-space:nowrap}
+.summary>button{height:36px;white-space:nowrap}
+.sectors{flex-basis:168px}
+.sectorActions{display:flex;align-items:center;gap:8px}
+.sectorActions button{font-size:11px!important;padding:2px 8px!important}
+.folded{flex:0 0 auto!important;height:auto!important}
+.list :global(table) th,.list :global(table) td{padding-top:4px;padding-bottom:4px}
+.list :global(table) thead th{height:30px}
+.list :global(table) small{margin-top:1px}
+@media(max-width:1000px){.sectors{height:168px}.list{height:620px}}
+@media(max-width:650px){.summary{height:auto;flex-wrap:wrap}.summary>div{flex-basis:100%;grid-template-columns:repeat(2,minmax(0,1fr))!important}.summary>div>div{padding:6px 10px!important}.list{height:560px}}
+.rsList button{padding:5px 10px}.rsListHeading{padding:5px 10px}
+.list :global(table) small{line-height:1.2!important}.list :global(table) td>svg{height:26px}.list :global(table) td{line-height:1.25!important}

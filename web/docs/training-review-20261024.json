@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-24T05:22:18.182030+00:00",
+  "deployment": {
+    "id": "dpl_JB3U6k92EZ5sgzgkXtCNCVsjTx4z",
+    "url": "minervini-7kgjn45ss-tradingmanagerkr.vercel.app"
+  },
+  "checks": {
+    "typescript": "passed",
+    "unitTests": 23,
+    "trainingChartRenderAndAggregation": "passed",
+    "browser": {
+      "period": "3 months: 2021-08-19 to 2021-11-19, 65 trading days",
+      "indicators": [
+        "BB20 2sigma",
+        "RSI14"
+      ],
+      "timeframes": [
+        "daily",
+        "weekly",
+        "monthly"
+      ],
+      "drawing": "two-point trend line created; undo and clear enabled",
+      "review": "ACGL flat base, 7/7 measured conditions, pivot42.36, BUY stop-7%, outcome+0.96%",
+      "settings": "2x2 inputs and equal stacked New Game / Apply buttons"
+    },
+    "leaderboardSubmitted": false
+  }
+}
