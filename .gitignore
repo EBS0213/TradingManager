@@ -45,3 +45,8 @@ distribution/
 # Local installer exit marker
 install-local.exit
 docs/code-inventory.json
+
+# 빌드 결과·백업·DB 덤프 (미리보기·암호화 키가 들어 있을 수 있음)
+backups-*/
+web/.next*/
+*.dump

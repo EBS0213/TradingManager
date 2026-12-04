@@ -1,0 +1,42 @@
+TM26 해상·운임 — 2026-10-26
+
+분석
+REA 공식 저장소: https://github.com/morluto/rea
+REA 6.8.0을 별도 npm 실행 환경에서 사용. 에이전트 전역 설정은 수정하지 않음.
+MarineTraffic 지정 URL을 실제 Chrome CDP로 관찰했으나 Cloudflare 제한 화면 반환.
+rea-observation.json은 이 제한의 증거. 지도 번들을 분석하거나 복원했다고 주장하지 않음.
+공개 API 문서와 공개 기능 설명을 참고하여 독립 구현.
+https://servicedocs.marinetraffic.com/tag/AIS-API/
+
+화면
+/#terminal/maritime — 해상·운임 탭
+OSM 지도: 확대·이동, 대서양/세계/한국/수에즈/호르무즈/말라카/파나마 이동.
+선박명/MMSI/IMO 검색, 종류 필터, 지도·목록 선택 연동, 관측시각/속력/침로/목적지/ETA.
+항적은 실제 관측점이 있을 때만 표시하며 날짜변경선을 가로지르는 선은 분리.
+하단 BDI/BCI/BPI/BSI/SCFI/CCFI/FBX/WCI/BDTI/BCTI, 변동·등락률·일간/주간·기준일.
+출처와 API 연결 설명은 Data Sources에 집중. OSM 필수 attribution은 지도에 유지.
+
+데이터 연결
+현재 로컬 및 Vercel production 환경에 AIS·운임 연동 키가 확인되지 않음.
+자료 없는 상태를 미연결/조회 실패로 표시. 데모 선박이나 가격은 운영에 넣지 않음.
+MarineTraffic AOI 서비스 키 MARINETRAFFIC_API_KEY 설정 시 exportvessels-custom-area v2 조회.
+구독에 지정한 영역이며, 세계 전체 데이터 보장 안 함. 처음 1,000건 한도 표시.
+서버 단위 60초 캐시, 동시 조회 합침, API 타임아웃 12초. 브라우저에 비밀 키 전달 없음.
+다중 인스턴스의 전역 요청 상한은 공급 계약에 맞춰 별도 DB/큐 제한을 추가해야 함.
+API 계정의 실제 호출 테스트는 키 미제공으로 미실시.
+
+다른 AIS·운임 공급자:
+POST /api/terminal/maritime — x-screener-key 인증 + 2MB 제한.
+body.kind: vessels 또는 freight, body.items: 해당 자료 전체 스냅샷.
+선박 스냅샷에는 body.source={name,url(https)} 필수.
+선박 항목: mmsi(9자리), name, lat, lon, asOf(ISO), type(AIS ship type), speed(kn),
+course, heading, imo, destination, eta, track:[{lat,lon,asOf}]. 최대 5,000척/각 항적200점.
+운임 항목: code, value, asOf, previousValue, previousAsOf, frequency(daily|weekly),
+source:{name,url(https)}. 단위는 지수별 고정(pt 또는 USD/FEU). 최대10항목.
+비교값이 없으면 previousValue/previousAsOf null, 등락률은 빈 값.
+전일·전주 임의값으로 보완하지 않음. 값/관측일/출처 검증 후 DB에 저장.
+기존 수집기에서 scripts/maritime/publish.mjs로 업로드 가능. 외부에서 받은 퍼센트는 쓰지 않고 실제 직전값으로 계산.
+운임 자동 수집기는 공급처와 계정 확정 후 연결해야 하며 현재 연결됐다고 표시하지 않음.
+
+지도 타일 정책: https://operations.osmfoundation.org/policies/tiles/
+운영 지도는 일반 브라우저 캐싱과 Referer, attribution 유지. 대량 타일 수집 없음.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
 import {allowedWriteOrigin} from '../lib/request-security.mjs'
-const req=(method='POST',headers={},body={})=>new Request('http://127.0.0.1:8766/api/test',{method,headers,...(!['GET','HEAD'].includes(method)?{body:JSON.stringify(body)}:{})})
+const req=(method='POST',headers={},body={})=>new Request('https://www.tradingmanagerkr.com/api/test',{method,headers,...(!['GET','HEAD'].includes(method)?{body:JSON.stringify(body)}:{})})
 function load(path,deps,names){
  const code=fs.readFileSync(new URL('../'+path,import.meta.url),'utf8').replace(/^import [\s\S]*? from ['"][^'"\n]+['"];?\s*$/gm,'').replace(/export /g,'')
  return new Function(...Object.keys(deps),code+'\nreturn {'+names.join(',')+'}')( ...Object.values(deps))
@@ -17,7 +17,7 @@ test('browser write origin checks preserve key automation and same-origin forms'
  assert.equal(allowedWriteOrigin(req('PATCH',{origin:'null'})),false)
  assert.equal(allowedWriteOrigin(req('POST',{'sec-fetch-site':'same-site'})),false)
  assert.equal(allowedWriteOrigin(req('POST',{cookie:'tm_session=fake'})),false)
- assert.equal(allowedWriteOrigin(req('POST',{origin:'http://127.0.0.1:8766'})),true)
+ assert.equal(allowedWriteOrigin(req('POST',{origin:'https://www.tradingmanagerkr.com'})),true)
  assert.equal(allowedWriteOrigin(req('POST',{'x-screener-key':'fixture'})),true)
  assert.equal(allowedWriteOrigin(req('GET',{origin:'https://evil.example'})),true)
 })
@@ -28,7 +28,7 @@ function fileRoute({user=null,auto=null,post='review',orphan=false,owner=2,fail=
   if(q.includes('FROM screener_post')){if(fail)throw Error('database unavailable');return post===null?[]:[{cat:post}]}
   return []
  }
- return load('app/api/files/get/route.js',{...base,getSql:async()=>sql,currentUser:async()=>user,keyAdmin:async()=>auto},['GET']).GET(new Request('http://127.0.0.1:8766/api/files/get?id=7'))
+ return load('app/api/files/get/route.js',{...base,getSql:async()=>sql,currentUser:async()=>user,keyAdmin:async()=>auto},['GET']).GET(new Request('https://www.tradingmanagerkr.com/api/files/get?id=7'))
 }
 test('private attachments block guests/members and fail closed on lookup errors',async()=>{
  for(const args of [{},{user:member},{post:null}])assert.equal((await fileRoute(args)).status,404)
@@ -50,7 +50,7 @@ test('attachment metadata applies the same private category restriction',async()
   let filesRead=false
   const sql=async(strings)=>{if(strings.join('').includes('FROM screener_post'))return [{cat:'review'}];filesRead=true;return []}
   const {GET}=load('app/api/files/route.js',{...base,crypto,getSql:async()=>sql,currentUser:async()=>user,keyAdmin:async()=>null},['GET'])
-  const response=await GET(new Request('http://127.0.0.1:8766/api/files?post=7'))
+  const response=await GET(new Request('https://www.tradingmanagerkr.com/api/files?post=7'))
   assert.equal(response.status,user===admin?200:404);assert.equal(filesRead,user===admin)
  }
 })

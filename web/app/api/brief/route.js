@@ -129,7 +129,7 @@ async function run(request) {
       facts = r[0]?.value?.facts || null
     } catch { /* 아래에서 거릅니다 */ }
     if (!facts) return json({ ok: false, error: '먼저 ?prepare=1 로 재료를 받아야 합니다' }, { status: 409 })
-    const brief = assembleBrief(slot, facts, text, 'ai', { model: 'gpt-6.1-sol', provider: 'local-codex' })
+    const brief = assembleBrief(slot, facts, text, 'ai', { model: 'claude-opus-5-5', provider: 'local-claude' })
     const saved = await saveBrief(brief)
     return json({ ok: true, saved, slot, day: brief.day, length: text.length })
   }
@@ -158,7 +158,7 @@ async function run(request) {
   }
 
   if (brief.writer === 'queued') return json({ ok: true, queued: true, job: brief.job,
-    statusUrl: `/api/ai/local?id=${brief.job.id}`, message: '맥미니 Codex 처리 대기 중입니다' }, { status: 202 })
+    statusUrl: `/api/ai/local?id=${brief.job.id}`, message: '맥미니 Claude 처리 대기 중입니다' }, { status: 202 })
 
   if (preview)
     return new NextResponse(brief.text, { headers: { 'content-type': 'text/plain; charset=utf-8' } })

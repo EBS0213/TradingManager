@@ -1,4 +1,4 @@
-const {chromium}=require('playwright-core');
+const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 (async()=>{
  const {freightRows,normalizeVessel}=await import('../lib/maritime/data.mjs');const now=Date.now();

@@ -1,0 +1,20 @@
+2026-10-26 maritime fleet repair
+Website source: ~/dev/tm26-aviation-20261026
+Running collector source: ~/dev/tm26-maritime-20261026/scripts/maritime/collector
+LaunchAgent: com.tm26.maritime.collector (local Mac must be running and online)
+MMSI upsert database: tm_maritime_vessel. Incoming older positions cannot overwrite newer positions. Position retention 24h, static metadata checkpoint retained independently. Upload batches <=1000 records / 1.8MB; dirty records acknowledged only when their uploaded object is still current.
+API bounds=south,west,north,east (dateline supported), zoom, q,category,motion. Coarse map uses counts of actual observations; zoom >=6 returns individual ships unless >3000 matching, in which case grouped counts remain. Search at most3000 records with truncated flag. Global/viewport/moving counts computed separately. No fabricated ocean traffic or positions.
+Freight LaunchAgent com.tm26.maritime.freight runs scripts/maritime/freight/update.py every6h. WCI, CCFI, SCFI connected. Remaining7 unavailable.
+Validation: 16 website unit tests,8 collector tests (including6500 positions, retries, newer update while upload is pending), public production viewport/cluster/moving endpoints and browser selection. Credential values never logged.
+
+Production verification 21:53 KST:17,163 retained /4,225 moving; cluster counts sum exactly to viewport counts. Subsequent browser run21:57 showed20,820 retained. Selected vessel detail persists across viewport requery; unknown speed uses hollow circle rather than moving arrow.
+
+22:48 KST update: aggregation removed from queryFleet. Cursor pages of5000 ordered by MMSI, tracks fetched on selected-ship query. Client loads all pages; sidebar200-row increments only. Canvas draws every in-view observation and repeating world copy, with screen-space hit buckets. Bright OSM base map; direction/color markers and stationary/missing-speed circles. 35k synthetic browser fixture isolated by request interception, no fixture publication. Live34k AIS observations verified, zero DOM/cluster markers, selection and noJSerrors. Latest source authoritative in tm26-aviation-20261026.
+
+2026-10-26 23:05 KST second audit:
+- Subscribed+handled LongRangeAisBroadcastMessage and StaticDataReport A/B. Class B parts merge without erasing prior name/type. Long-range SOG63 and COG511 treated as unavailable; source message type and latency retained, never labelled satellite without provenance.
+- Collector static metadata30days; last positions7days; API/UI default24hours, optional168hours (last known, not current). History retains up to200 points via thinning older half instead of truncating to12.
+- Upload3 independent batches in parallel, preserving dirty updates during flight and checkpoint before upload. Collector observed2244 previously ignored StaticDataReport messages after~2min. LongRangeAisBroadcastMessage observed0 in that interval; enabling it does not establish satellite coverage.
+- Global progressive paged fleet load; map pan/zoom no longer cancels/reloads fleet. Filters local. Map-first layout, list/detail overlay, Esri light gray with attribution. Verified no clusters, 35k real vessels, selection, no pan refetch, 7day control and noJSerrors.11 collector tests pass.
+- Sources: https://aisstream.io/documentation/ ; https://github.com/aisstream/ais-message-models/blob/master/type-definition.yaml ; https://support.marinetraffic.com/en/articles/14594297-how-was-the-vessel-s-position-received-terrestrial-or-satellite
+Remaining: no satellite/global-ocean feed credentials. Collector remains local LaunchAgent and requires Mac online; do not claim24/7 independent cloud ingestion or fullMarineTraffic coverage.
