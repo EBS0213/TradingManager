@@ -8,7 +8,7 @@ test('areas stay separated and existing/deep links keep their destination',()=>{
   assert.deepEqual(selectionFromHash(''),{area:'terminal',page:'overview'})
   for (const page of nativePages) assert.deepEqual(selectionFromHash('#terminal/'+page),{area:tradingPages.has(page)?'trading':'terminal',page})
   assert.deepEqual(selectionFromHash('#terminal/log'),{area:'trading',page:'log'})
-  assert.deepEqual(selectionFromHash('#trading/market'),{area:'terminal',page:'market'})
+  assert.deepEqual(selectionFromHash('#trading/market'),{area:'terminal',page:'overview'})
   assert.deepEqual(selectionFromHash('#terminal/data'),{area:'terminal',page:'data'})
   assert.deepEqual(selectionFromHash('#terminal/find'),{area:'terminal',page:'equities'})
   assert.deepEqual(selectionFromHash('#terminal/index'),{area:'terminal',page:'overview'})
@@ -89,11 +89,11 @@ test('watchlist waits for auth; a later tool switch cancels its login redirect',
 })
 
 
-test('account and administration deep links use the native terminal workspace',()=>{
+test('retired account links resolve to local administration in the native workspace',()=>{
   for(const page of ['account','admin']){
-    assert.deepEqual(selectionForPage(page),{area:'terminal',page});
-    assert.deepEqual(selectionFromHash('#'+page),{area:'terminal',page});
-    assert.deepEqual(selectionFromHash('#trading/'+page),{area:'terminal',page});
-    assert(nativePages.has(page));
+    assert.deepEqual(selectionForPage(page),{area:'terminal',page:'admin'});
+    assert.deepEqual(selectionFromHash('#'+page),{area:'terminal',page:'admin'});
+    assert.deepEqual(selectionFromHash('#trading/'+page),{area:'terminal',page:'admin'});
+    assert(nativePages.has(selectionForPage(page).page));
   }
 });

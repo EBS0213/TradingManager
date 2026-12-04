@@ -2,7 +2,7 @@
 export const resourcePages = ['research','board','us']
 export const tradingPages = new Set(['dash','training','log','setup','watch','ryan'])
 export const nativePages = new Set(['overview','aviation','maritime','admin','research','portfolio','equities','etfs','sectors','news','watchlist','data','dram','oil','sources','calls','board',...tradingPages])
-export const isNativePage = value => nativePages.has(value) || /^(?:research|board)\/[1-9]\d*$/.test(String(value))
+export const isNativePage = value => nativePages.has(retiredPages[value] || value) || /^(?:research|board)\/[1-9]\d*$/.test(String(value))
 export const legacyPages = new Set(['dash','training','log','setup','watch','ryan','home','find','index','macro','calendar','admin','us',...resourcePages])
 const retiredPages = {countries:'data',account:'admin',market:'overview',crypto:'overview',fx:'overview',commodities:'overview',rates:'overview',analytics:'overview',find:'equities',index:'overview',macro:'data',calendar:'calls'}
 export function legacyPage(value) {

@@ -1,3 +1,7 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "desktop"))
+import file_lock as fcntl
 """Private, local investment evidence and deterministic calculations for Gemma.
 
 Knowledge retrieval is not weight training. Reports/news are claims, not labels
@@ -5,7 +9,6 @@ of correctness. Historical chart outcomes are kept separate from as-of features.
 """
 from contextlib import closing
 from datetime import date, datetime, timezone
-import fcntl
 import hashlib
 from html.parser import HTMLParser
 import json
