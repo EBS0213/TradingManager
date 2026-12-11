@@ -8,3 +8,14 @@
 .chart{display:block;width:100%;height:auto;max-height:none;touch-action:pan-y;cursor:crosshair;user-select:none}.chart text{fill:#a8b0bd;font-family:inherit;font-size:11px}.status{padding:10px;color:#d4ab68;font-size:12px}.status a{color:#efb456}.status button{margin-left:5px}
 .table{max-height:470px;overflow:auto}.table table{width:100%;min-width:590px;border-collapse:collapse}.table th,.table td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.18));white-space:nowrap}.table caption{text-align:left;padding:6px 10px;color:#aaa}.table thead th{position:sticky;top:0;background:#161616;color:#bbb}.table th:first-child{text-align:left}
 @media(max-width:760px){.toolbar,.navigation{gap:5px;padding:6px}.toolbar>div{gap:2px}.root button,.root summary{font-size:11px!important;padding:5px 6px!important;min-height:30px}.legend{gap:5px 10px;padding:6px}.readout{gap:4px 8px}.settings>div{right:auto;left:0}.chart{min-height:220px}.chart text{font-size:12px}}
+/* Compact chart toolbar: one row of group buttons that open small popovers. */
+.toolbar{flex-wrap:nowrap}
+.menu{position:static;flex:none}.toolbar>.menu{display:block}
+.root .menuButton{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;min-height:30px}.menuButton>span{color:#8f97a3;font-size:11px}.menuButton>b{color:#ffc16e;font-weight:600;max-width:120px;overflow:hidden;text-overflow:ellipsis}.menuButton>i{font-style:normal;color:#8d6327;font-size:10px}
+.root .menuButton[aria-expanded=true]{background:#34250f;border-color:#8d6327}
+.popover{position:absolute;z-index:20;margin-top:4px;min-width:170px;max-width:min(320px,92vw);padding:8px;border:1px solid #665033;background:#151515;box-shadow:0 7px 22px #000b}.popover>div{display:flex;flex-wrap:wrap;gap:4px}.popoverRight{right:8px}
+.popover .menuChecks{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;width:290px;max-width:86vw}.menuChecks label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;white-space:nowrap}.menuChecks input{accent-color:#dda64d}
+.navButtons{flex:none}.root .navButtons button{min-width:29px;padding:5px 6px}
+.barCount{margin-left:auto;flex:none;color:#aaa;white-space:nowrap;padding-left:6px}
+.toolbar{position:relative}.popover[hidden]{display:none}
+@media(max-width:760px){.toolbar{flex-wrap:wrap}.root .menuButton{padding:5px 7px!important;gap:4px}.menuButton>span{display:none}.barCount{font-size:11px}.popover{left:6px;right:6px;max-width:none}}

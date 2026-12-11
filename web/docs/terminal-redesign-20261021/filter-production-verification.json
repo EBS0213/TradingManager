@@ -1,0 +1,88 @@
+{
+  "verifiedAt": "2026-10-21T12:27:43.706782+00:00",
+  "productionCommit": "e16023c",
+  "deploymentId": "dpl_76Ph9v6PiL434CPmygpZMXpuYTw4",
+  "url": "https://www.tradingmanagerkr.com/#terminal/market",
+  "cause": "Futures, Ratios, and Volatility were selectable despite absent provider fields; all 22 rows were filtered out.",
+  "fixes": [
+    "Unsupported filters are disabled and old selected states are guarded.",
+    "Zero-result filters and watchlists show an explicit reason and one-click restore.",
+    "Restoring rows preserves saved watchlists and column preferences."
+  ],
+  "unitTestsPassed": 5,
+  "productionFilterBrowser": {
+    "baseURL": "https://www.tradingmanagerkr.com",
+    "checks": [
+      "market API contains priced observations",
+      "default market shows all source rows",
+      "Futures is disabled without source support",
+      "Futures remains unchecked",
+      "Futures label cannot remove rows",
+      "Ratios is disabled without source support",
+      "Ratios remains unchecked",
+      "Ratios label cannot remove rows",
+      "Volatility is disabled without source support",
+      "Volatility remains unchecked",
+      "Volatility label cannot remove rows",
+      "watchlist narrows to the chosen real quote",
+      "Movers can have a genuine zero result",
+      "clear restores all indices and Standard watchlist",
+      "clear resets Movers",
+      "clear preserves column preferences",
+      "empty watchlist has an explicit explanation",
+      "empty regions identify watchlist filtering",
+      "empty-state mobile page fits",
+      "empty watchlist clear restores all indices",
+      "clear preserves both saved watchlists",
+      "no browser runtime errors"
+    ],
+    "errors": [],
+    "observations": {
+      "snapshot": {
+        "status": 200,
+        "count": 22,
+        "priced": 20,
+        "unsupportedFields": {
+          "Futures": 0,
+          "Ratios": 0,
+          "Volatility": 0
+        }
+      },
+      "quietQuote": {
+        "id": "NASDAQ",
+        "pctChange": -0.02,
+        "asOf": "2026-10-21T12:26:33.249Z"
+      }
+    },
+    "url": "https://www.tradingmanagerkr.com/#terminal/market"
+  },
+  "productionWorkspaceBrowser": {
+    "checks": [
+      "terminal is default",
+      "watchlist saves and filters",
+      "watchlist persists reload",
+      "local analysis returns facts",
+      "GMOV + HELP works",
+      "GVOL + HELP works",
+      "RMI + HELP works",
+      "NEWS + HELP works",
+      "input shortcuts do not navigate",
+      "light theme",
+      "RMI uses historical data",
+      "기록 route",
+      "기록 visible",
+      "셋업 route",
+      "셋업 visible",
+      "차트게임 route",
+      "차트게임 visible",
+      "스크리닝 route",
+      "browser back",
+      "hidden legacy does not change area",
+      "mobile page fits",
+      "no uncaught browser errors"
+    ],
+    "errors": [],
+    "url": "https://www.tradingmanagerkr.com/#trading/log"
+  },
+  "testHarnessNote": "Replaced the 350ms assumption for legacy page visibility with an explicit wait (up to 15 seconds); the full production suite then passed."
+}

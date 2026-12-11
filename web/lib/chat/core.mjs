@@ -10,4 +10,4 @@ export function sessionId(request) {
   const value=(request.headers.get('cookie')||'').match(/(?:^|;\s*)tm_chat=([a-f0-9]{64})(?:;|$)/)?.[1]
   return value||null
 }
-export function publicJob(row) {return {id:row.id,status:row.status,answer:row.status==='done'?row.answer:null,error:row.status==='error'?row.error:null}}
+export function publicJob(row) {return {id:row.id,status:row.status,answer:row.status==='done'?row.answer:null,preview:row.status==='running'&&typeof row.preview==='string'?row.preview:null,error:row.status==='error'?row.error:null}}

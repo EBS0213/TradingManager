@@ -3,6 +3,7 @@
 ## Bloomberg Terminal Clone
 
 The terminal components are adapted from https://github.com/feremabraz/bloomberg-terminal.
+The complete reference repository is retained locally at `/Users/junsungkim/dev/tm26-bloomberg-reference`.
 The upstream README declares MIT licensing; the referenced checkout does not contain a separate LICENSE or copyright notice. Original source comments are retained.
 
 TM26 adaptations include its terminal/trading workspace, data services, persistent watchlists, actual observation based RMI, accessibility fixes, and explicit data availability states. This is an independent TM26 interface; it does not claim affiliation with Bloomberg or provide Bloomberg proprietary data.

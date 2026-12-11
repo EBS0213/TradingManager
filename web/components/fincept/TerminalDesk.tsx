@@ -36,6 +36,15 @@ async function readWatchEquities(symbols: string[], signal: AbortSignal): Promis
   return result;
 }
 
+type FreightRow = { code: string; name: string; unit: string; value: number | null; pctChange: number | null; asOf: string | null };
+function FreightList() {
+  const query = useQuery({ queryKey: ['maritime-freight'], queryFn: async ({ signal }) => { const r = await fetch('/api/terminal/maritime', { signal }); if (!r.ok) throw Error('운임 조회 실패'); return (await r.json()) as { freight: FreightRow[] }; }, staleTime: 300000, refetchOnWindowFocus: false, retry: 1 });
+  const rows = (query.data?.freight || []).filter(x => x.value !== null);
+  if (query.isPending) return <div className="fc-empty">운임지수 확인 중…</div>;
+  if (query.isError) return <div className="fc-empty">운임지수를 불러오지 못했습니다.</div>;
+  if (!rows.length) return <div className="fc-empty">수집된 운임지수가 없습니다.</div>;
+  return <div className="fc-table-wrap"><table className="fc-table"><thead><tr><th>지수</th><th>현재값</th><th>등락률</th><th>기준일</th></tr></thead><tbody>{rows.map(x => <tr key={x.code}><th><strong>{x.code}</strong><small>{x.name}</small></th><td>{number(x.value)}<small>{x.unit}</small></td><td className={direction(x.pctChange)}>{x.pctChange === null ? '—' : `${x.pctChange > 0 ? '+' : ''}${number(x.pctChange)}%`}</td><td>{x.asOf?.slice(0, 10) || '—'}</td></tr>)}</tbody></table></div>;
+}
 export function Panel({ title, code, onOpen, className = '', children }: { title: string; code?: string; onOpen?: () => void; className?: string; children: ReactNode }) {
   return <section className={`fc-panel ${className}`}><div className="fc-panel-head"><h2>{title}</h2>{code && <span>{code}</span>}{onOpen && <button onClick={onOpen} title={`${title} 전체 보기`} aria-label={`${title} 전체 보기`}><Maximize2 size={13} /></button>}</div>{children}</section>;
 }
@@ -151,7 +160,7 @@ export default function TerminalDesk({ page, initialSearch = '', onNavigate }: {
             <Panel title="주요 주식" code="US TOP 30" onOpen={() => onNavigate('equities')} className="fc-dash-stocks"><div className="fc-major-stocks-scroll" role="region" aria-label="미국 시가총액 상위 30개 주식" tabIndex={0}><AssetTable items={data.majorStocks.data?.items||[]} onSelect={() => onNavigate('equities')} favorites={favorites} onStar={star} compact /></div>{data.majorStocks.isPending && <div className="fc-empty">주식 시세를 불러오는 중…</div>}{data.majorStocks.isError&&<div className="fc-empty">시가총액 순위를 불러오지 못했습니다.</div>}</Panel>
             <Panel title="금리·국채" code="YIELDS"><EconomicList {...economyState} items={economic.filter(x => x.category === 'rates' && /2Y|10Y|30Y|2년|10년|30년/.test(x.id+x.name))} onNavigate={onNavigate} destination="rates" limit={7} /></Panel>
             <Panel title="경제 지표" code="MACRO" onOpen={() => onNavigate('data')}><EconomicList {...economyState} items={economic.filter(x => x.category === 'macro')} onNavigate={onNavigate} destination="data" limit={6} /></Panel>
-            <Panel title="시장 개요" code="관측 지수 기준"><div className="fc-detail"><dl className="fc-metrics"><div><dt>상승 지수</dt><dd className="fc-up">{indices.filter(x => valid(x.changePercent) && x.changePercent > 0).length}</dd></div><div><dt>하락 지수</dt><dd className="fc-down">{indices.filter(x => valid(x.changePercent) && x.changePercent < 0).length}</dd></div><div><dt>보합 지수</dt><dd>{indices.filter(x => x.changePercent === 0).length}</dd></div><div><dt>시세 미제공</dt><dd>{indices.filter(x => !valid(x.price)).length}</dd></div></dl></div></Panel>
+            <Panel title="해운 운임" code="FREIGHT" onOpen={() => onNavigate('maritime')}><FreightList /></Panel>
           </div>
         </div>
       </div>

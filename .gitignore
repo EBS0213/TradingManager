@@ -42,6 +42,6 @@ distribution/
 *.bak*
 *.zip
 
-# Local installer exit marker
-install-local.exit
-docs/code-inventory.json
+# 빌드 결과·백업(보안: 미리보기·암호화 키가 들어 있음, 2026-12-03)
+backups-*/
+web/.next*/

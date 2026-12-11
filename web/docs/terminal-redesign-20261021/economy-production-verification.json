@@ -1,0 +1,173 @@
+{
+  "verifiedAt": "2026-10-21T10:06:41.536959+00:00",
+  "implementationCommit": "3c35295",
+  "productionUrl": "https://www.tradingmanagerkr.com/#terminal/data",
+  "deploymentId": "dpl_85qFUJrXP7pJb9SiCFSNuuk2xtv8",
+  "deploymentUrl": "https://minervini-ll72k76na-tradingmanagerkr.vercel.app",
+  "reference": {
+    "repository": "https://github.com/Fincept-Corporation/FinceptTerminal",
+    "commit": "3d8617cae3f13c93874d4bee4fb0f2846e9c83bc",
+    "implementation": "Independent public HTTP adapters; no Fincept source/runtime incorporated"
+  },
+  "publicApi": {
+    "httpStatus": 200,
+    "series": 67,
+    "statusCounts": {
+      "available": 37,
+      "stale": 20,
+      "unavailable": 10
+    },
+    "errors": [
+      "기존 US/KR 거시 수집본에 오래된 관측치가 포함되어 있습니다."
+    ],
+    "connectors": [
+      {
+        "id": "worldbank",
+        "name": "World Bank",
+        "status": "on_request",
+        "description": "국가별 GDP·성장·물가·고용 등 연간 통계. 국가비교에서 조회합니다.",
+        "url": "https://data.worldbank.org/"
+      },
+      {
+        "id": "imf",
+        "name": "IMF DataMapper",
+        "status": "on_request",
+        "description": "World Bank 조회가 어려울 때 WEO 시계열을 조회합니다. 추정치가 포함될 수 있습니다.",
+        "url": "https://www.imf.org/external/datamapper/"
+      },
+      {
+        "id": "bls",
+        "name": "BLS",
+        "status": "connected",
+        "description": "미국 월별 실업률·소비자물가·비농업 고용. 조회 결과를 12시간 캐시합니다.",
+        "url": "https://www.bls.gov/developers/"
+      },
+      {
+        "id": "treasury",
+        "name": "U.S. Treasury",
+        "status": "connected",
+        "description": "미국 국채 만기별 금리. 조회가 지연되면 관측일과 저장 자료 상태를 표시합니다.",
+        "url": "https://home.treasury.gov/resource-center-data-chart-center/interest-rates"
+      },
+      {
+        "id": "ecb",
+        "name": "ECB · Frankfurter",
+        "status": "connected",
+        "description": "중앙은행 일별 기준환율. 은행 고시환율·거래 시세와 구분합니다.",
+        "url": "https://frankfurter.dev/"
+      },
+      {
+        "id": "naver",
+        "name": "네이버페이 증권",
+        "status": "connected",
+        "description": "환율·달러인덱스·WTI·브렌트유·금. 지연 시세와 선물 단위를 표시합니다.",
+        "url": "https://stock.naver.com/market/marketindex"
+      },
+      {
+        "id": "fred",
+        "name": "FRED · 한국은행 ECOS",
+        "status": "key_required",
+        "description": "기존 수집 자료를 관측일과 함께 제공합니다. 전체 시계열의 자동 갱신에는 수집기·API 키 설정이 필요합니다.",
+        "url": "https://fred.stlouisfed.org/"
+      },
+      {
+        "id": "fincept",
+        "name": "Fincept Cloud",
+        "status": "key_required",
+        "description": "별도 계정과 API 키를 사용하는 확장 데이터입니다. 현재 tm26에는 연결하지 않았습니다.",
+        "url": "https://docs.fincept.in/"
+      }
+    ]
+  },
+  "countryVerification": {
+    "countries": [
+      "KOR",
+      "USA"
+    ],
+    "provider": "World Bank",
+    "sameIndicatorUnitFrequencySourceCompared": true,
+    "fallback": "IMF live checked separately; estimates flagged"
+  },
+  "tests": {
+    "unit": {
+      "passed": 31
+    },
+    "productionEconomy": {
+      "checks": [
+        "preview renders six representative indicators",
+        "preview opens native economy hub",
+        "overview query is reused",
+        "overview chart renders real series",
+        "table shows real dated rows",
+        "CSV downloaded with source column",
+        "Korea and USA API responses succeed",
+        "country selectors render KOR / USA",
+        "country comparison respects exact source/id/unit/frequency",
+        "금리·채권 renders",
+        "환율·원자재 renders",
+        "데이터 소스 renders",
+        "source status labels visible",
+        "개요 mobile has no page overflow",
+        "국가 비교 mobile has no page overflow",
+        "금리·채권 mobile has no page overflow",
+        "환율·원자재 mobile has no page overflow",
+        "데이터 소스 mobile has no page overflow",
+        "no browser runtime errors"
+      ],
+      "errors": [],
+      "responses": [
+        {
+          "url": "https://www.tradingmanagerkr.com/api/terminal/economy?view=overview",
+          "status": 200
+        },
+        {
+          "url": "https://www.tradingmanagerkr.com/api/terminal/economy?view=country&country=KOR",
+          "status": 200
+        },
+        {
+          "url": "https://www.tradingmanagerkr.com/api/terminal/economy?view=country&country=USA",
+          "status": 200
+        }
+      ],
+      "url": "https://www.tradingmanagerkr.com/#terminal/data"
+    },
+    "productionWorkspace": {
+      "checks": [
+        "terminal is default",
+        "watchlist saves and filters",
+        "watchlist persists reload",
+        "local analysis returns facts",
+        "GMOV + HELP works",
+        "GVOL + HELP works",
+        "RMI + HELP works",
+        "NEWS + HELP works",
+        "input shortcuts do not navigate",
+        "light theme",
+        "RMI uses historical data",
+        "기록 route",
+        "기록 visible",
+        "셋업 route",
+        "셋업 visible",
+        "차트게임 route",
+        "차트게임 visible",
+        "스크리닝 route",
+        "browser back",
+        "hidden legacy does not change area",
+        "mobile page fits",
+        "no uncaught browser errors"
+      ],
+      "errors": [],
+      "url": "https://www.tradingmanagerkr.com/#trading/log"
+    }
+  },
+  "builds": {
+    "localWebpack": "passed",
+    "vercelProduction": "passed"
+  },
+  "limitations": [
+    "Existing FRED snapshots are dated; missing ECOS observations are unavailable. Full refresh requires collector/API setup.",
+    "Fincept Cloud is not connected.",
+    "Naver snapshots have one observed point; no invented historical dates.",
+    "Source updates and reporting frequencies differ."
+  ]
+}

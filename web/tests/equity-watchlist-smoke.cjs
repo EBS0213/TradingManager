@@ -1,7 +1,7 @@
 // Isolated synthetic API fixtures: no user browser profile or account data.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
-const { chromium } = require('playwright-core');
+const { chromium } = require('/Users/junsungkim/dev/naver-stock-reverse/rea/node_modules/playwright-core');
 (async () => {
  const out='/private/tmp/tm26-equity-watchlist-qa'; await fs.mkdir(out,{recursive:true});
  const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});

@@ -19,6 +19,13 @@ export async function POST(request){
   const rows=await sql`UPDATE tm_chat_job SET status='running',lease=${lease},lease_until=now()+interval '12 minutes' WHERE id=(SELECT id FROM tm_chat_job WHERE status='queued' ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING id,question,context,lease`
   return json({job:rows[0]||null})
  }
+ if(body.action==='progress'){
+  if(!/^[a-f0-9-]{36}$/.test(body.id||'')||!/^[a-f0-9-]{36}$/.test(body.lease||''))return json({error:'Invalid job'},400)
+  const preview=typeof body.preview==='string'?body.preview.trim().slice(0,4000):''
+  if(!preview)return json({error:'Empty preview'},400)
+  const rows=await sql`UPDATE tm_chat_job SET preview=${preview} WHERE id=${body.id} AND lease=${body.lease} AND status='running' AND lease_until>now() RETURNING id`
+  return json({ok:rows.length>0},rows.length?200:409)
+ }
  if(body.action==='complete'){
   if(!/^[a-f0-9-]{36}$/.test(body.id||'')||!/^[a-f0-9-]{36}$/.test(body.lease||''))return json({error:'Invalid job'},400)
   const answer=typeof body.answer==='string'?body.answer.trim().slice(0,6000):''

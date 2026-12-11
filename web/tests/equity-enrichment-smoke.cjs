@@ -1,6 +1,6 @@
 // Uses a fresh guest browser and actual detail API; only the universe list is
 // constrained to one real security to avoid downloading thousands of rows in QA.
-const {chromium}=require('playwright-core');
+const {chromium}=require('/Users/junsungkim/dev/naver-stock-reverse/rea/node_modules/playwright-core');
 const assert=require('node:assert/strict');const fs=require('node:fs');
 const base=process.argv[2]||'http://localhost:3150';
 (async()=>{

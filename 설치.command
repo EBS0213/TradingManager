@@ -1,4 +1,5 @@
 #!/bin/bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-exec /bin/bash "$ROOT/desktop/bootstrap-macos.sh" "$@"
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+exec python3 "$ROOT/desktop/setup.py"
