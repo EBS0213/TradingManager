@@ -60,7 +60,7 @@ export default function ResearchWorkspace({initialTab="report",postId,conference
   const call=callItems.find(item=>`${item.code}:${item.quarter}`===selectedCall)||callItems[0];
   const ingestion=calls.data?.ingestion;
   const processing=ingestion&&Date.now()-Date.parse(ingestion.updatedAt)<3*60*60*1000&&["collecting","translating","summarizing","waiting"].includes(ingestion.stage)?ingestion:null;
-  const progressLabel=processing?`${processing.code} · ${processing.stage==="waiting"?"Codex 사용량 한도 해제 대기":processing.stage==="collecting"?"최신 원문 수집 중":processing.stage==="translating"?`한국어 전문 준비 중 (${processing.completed}/${processing.total})`:"정리본 준비 중"}`:"";
+  const progressLabel=processing?`${processing.code} · ${processing.stage==="waiting"?"사용량 한도 해제 대기":processing.stage==="collecting"?"최신 원문 수집 중":processing.stage==="translating"?`한국어 전문 준비 중 (${processing.completed}/${processing.total})`:"정리본 준비 중"}`:"";
   const changeTab=(next:Tab)=>{setTab(next);setPage(1);setSelectedId(0);setSelectedCall("");setInput("");setSearch("");};
   const loading=tab==="calls"?calls.isPending:posts.isPending;
   const error=tab==="calls"?calls.error:posts.error;

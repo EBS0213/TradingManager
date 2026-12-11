@@ -1,4 +1,4 @@
-const { chromium } = require('playwright-core');
+const { chromium } = require('/Users/junsungkim/dev/naver-stock-reverse/rea/node_modules/playwright-core');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');

@@ -1,4 +1,4 @@
-const {chromium}=require('playwright-core');
+const {chromium}=require('/Users/junsungkim/dev/naver-stock-reverse/rea/node_modules/playwright-core');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const baseURL=process.env.BASE_URL||process.argv[2]||'http://localhost:3126';
 const artifacts=path.join(__dirname,'artifacts');fs.mkdirSync(artifacts,{recursive:true});

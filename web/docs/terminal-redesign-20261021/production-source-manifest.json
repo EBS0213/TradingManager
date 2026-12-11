@@ -1,0 +1,167 @@
+{
+  "deployment": "dpl_BDe29XsopfgtnTFbaHkNH2bAXTGS",
+  "files": [
+    {
+      "path": "app/api/ai/check/route.js",
+      "deploymentSha1": "bfd13c5714e37a1624749fd644ac84566999d82c",
+      "sha256": "b7f4a7b670296caabc1e683a456e2d310ca3e01d10d33c792e6aa1d1a2ce0647",
+      "previousSha256": "bbd4152a8db6183ddd9946048e6d681fe90cc342457b630bf402a46f90228838"
+    },
+    {
+      "path": "app/api/ai/local/route.js",
+      "deploymentSha1": "5f7abfa25ccc51d53b14c4fa089c949b5bd4aab3",
+      "sha256": "b04ae5d977cc93b158181e8c90b66d7843f4f57428dd44e052f0e9d6759ff694",
+      "previousSha256": null
+    },
+    {
+      "path": "app/api/board/route.js",
+      "deploymentSha1": "efe5fc6cf9f8d87fa5c7782231a7bf2f726182ab",
+      "sha256": "0f73515487a143deb739978a9cfad5d982e8fe5e466bc103480860a14f6bc533",
+      "previousSha256": "179902f7c15f57490401aea016fea831c0987e8824e614d5b4285f1b7276069c"
+    },
+    {
+      "path": "app/api/brief/route.js",
+      "deploymentSha1": "153347e8f9b02d46a664ce6be354dbaa5ab80b46",
+      "sha256": "0f9c3e99c90d1fad664687e7a81b24539e0e49430d414a737f20d70fcd6684fa",
+      "previousSha256": "142e9fc05dd091f04e96cb0b6b2ec4f59fa9f12cf07c4b3f446657c0e4579dc5"
+    },
+    {
+      "path": "app/api/calls/calendar/route.js",
+      "deploymentSha1": "70651ed12b7a6cdbe313448f88b83d156ff6557f",
+      "sha256": "9cb34cf06ba642b7cc2e34ec93bb3b159b393209c6cbd89b21435612bbfb1656",
+      "previousSha256": null
+    },
+    {
+      "path": "app/api/gauge/bofa/route.js",
+      "deploymentSha1": "18a2e2de14f984cdf94a6b57068fc873bb87f370",
+      "sha256": "a4a251026760d9a6dcf864d55f55c0f509b8ef4d12fef9556c90128d58162143",
+      "previousSha256": "5e1e1c26e052fd1a2b8b4a85924dbb4972b6123b9a3300e63ae4a25b894674fb"
+    },
+    {
+      "path": "app/api/market/route.js",
+      "deploymentSha1": "23cb51184699892a99b4eda2ba10e431bbb0b3a0",
+      "sha256": "205f56e202603575f492e391a0329f621e39923e3b5d2e23396926293fba9f72",
+      "previousSha256": "3f4480483cc1331770b67116a90828fdf15291defffc1435a8ca322530e8c50f"
+    },
+    {
+      "path": "app/api/research/request/route.js",
+      "deploymentSha1": "eaf1440551b4962931d6ac4f1ab2a462eb838405",
+      "sha256": "d0da931f7ba40c0cd02c1914ec5435bd4aa32b984dc8d6b319a00159b4a3a7ba",
+      "previousSha256": null
+    },
+    {
+      "path": "app/api/screener/job/route.js",
+      "deploymentSha1": "c1ec37ace6906a2efa33473bd287bcb29dedbb1a",
+      "sha256": "cdb7557f73b17503dd862e85d32d9ed7a01eaf5dbf59f97233985436d8a5e214",
+      "previousSha256": "0a8f70149fdcda998eda1643afcc5422060551a3b2ae3901b0a4eb4b895d28cb"
+    },
+    {
+      "path": "app/api/screener/latest/route.js",
+      "deploymentSha1": "436a7e4376c375ef9fe3e28c65dcb4c128ff0d21",
+      "sha256": "9f8a9ad8fc0e8544824007d3144a380c955a299088e33549a552fec1e3925e99",
+      "previousSha256": "7dd427c87bb174b2f252f3a646176b4399d46d86b0dd6dc40eafd8a31a5afbc4"
+    },
+    {
+      "path": "app/api/screener/status/route.js",
+      "deploymentSha1": "227e49dce1f07b88c5366ccb3ea501dd8938d98f",
+      "sha256": "500522cb262303fdebb9d32e4ea0748b0e22a14c79a726a1244f464ab2265a8b",
+      "previousSha256": "b6de546a6366c726a77b783ae70efda9bda17f3b9a6cdb589a364c1046fb955e"
+    },
+    {
+      "path": "app/api/screener/upload/route.js",
+      "deploymentSha1": "3106e3c353327656144b5a725c3f4afbf869915e",
+      "sha256": "6a1aef3c798e48a3852ff3eba4cc86fdfe3861731f842b07f017adbccb75b67d",
+      "previousSha256": "cff74ee2db7361fb1443b27baebc82746e621cd3f9c8896acede6671fadb3e5a"
+    },
+    {
+      "path": "app/api/setup/route.js",
+      "deploymentSha1": "371a0095ab376c83bafb50770e8c089c135dfca7",
+      "sha256": "b383388d6a9d11d6c0f691335e41cc28d9b92a78b111a5c2936c77630f383a67",
+      "previousSha256": "ed643fb60c1900b343e9c3de3381280798b27ee1199b5982292296fff7d4a9e0"
+    },
+    {
+      "path": "app/api/telegram/daily/route.js",
+      "deploymentSha1": "6e3d1ee173c9da13d1984bc510c923a7764902ab",
+      "sha256": "ca5acdee2954d36ba7447e112001d4822e83039ebd8299b5f88184b295c7e533",
+      "previousSha256": "21c5004f02d0fc9307f4ee665f73ea7ce0d0779666e85c8e0e0cfca03b085130"
+    },
+    {
+      "path": "app/api/us/route.js",
+      "deploymentSha1": "9fea5ab0234fad5345c2ae39814e48a8e337e7ca",
+      "sha256": "65ea2ea5b76be4efe4e826563ec358f0d2d57c12a0d243f4c18dde168e5b758f",
+      "previousSha256": "119513845801d0c685bacef2f69c77924b26882fea48a294fac312fa6ee2a331"
+    },
+    {
+      "path": "app/api/v1/kr/scout/route.js",
+      "deploymentSha1": "f930a8f08c5d0805e47e934a043a09e265c69257",
+      "sha256": "795be173c5a84c8d599a6895728e380f127f0fd68a25d4674f59f1ea67ec4f69",
+      "previousSha256": "635765c5fdf159350ca30527ec56268e5912b21b8118e069a93ed4f5499e8ad0"
+    },
+    {
+      "path": "lib/apikey.js",
+      "deploymentSha1": "3a773b580cc19cb5c6c2525af9bc98bc1dd9d62e",
+      "sha256": "7882c7dedcad6e4194119312fbd643e9a2bcc7bce8e5ecb1dc6949a00d5afa81",
+      "previousSha256": "d1e688ad6fc6352559134b1e2a07752e28bbe5e926402ff1a126d777630f8c00"
+    },
+    {
+      "path": "lib/bofa.js",
+      "deploymentSha1": "90d38465cd47acc9369c69a660ac937a7dff68a6",
+      "sha256": "e1274cb27d11a375b6ab3fb05f7c62b0f7a5e049ce8bbf8b19279ef708959490",
+      "previousSha256": "d4c459db24f5bfe954fed003e8e623feeb098c763cf9e6ab1405cbc54c3e6195"
+    },
+    {
+      "path": "lib/earnings-calendar.js",
+      "deploymentSha1": "ac065d7c38e0f3f0929d260f2527be57ae943f6c",
+      "sha256": "d4fcc0d69ed2f43af645953b6934434c12164d2132dd319f67bdda2aaa825030",
+      "previousSha256": null
+    },
+    {
+      "path": "lib/fin.js",
+      "deploymentSha1": "085e0f204dcde4b33e131d389f2f863f4f6b32d0",
+      "sha256": "78d2550ee80c2e33e8bb4e7a6106b4cf29412267ca960e19b9605363e1264358",
+      "previousSha256": "26fe7e99e3beab25678bea79cde533c733cd254de31f98ff0724dd815a72b63d"
+    },
+    {
+      "path": "lib/local-ai-validation.mjs",
+      "deploymentSha1": "ec2d741eae5336e3c1bea94562a6416ed1374960",
+      "sha256": "c0b1d47d0a4644b2455a1c6a9c41c1abddf50e226007833ec1fa15e1aa32b55c",
+      "previousSha256": null
+    },
+    {
+      "path": "lib/local-ai.js",
+      "deploymentSha1": "f3a4d8f0112fa9f902254aa216abe6f929890096",
+      "sha256": "877aebde89d623620e5ea7ca9fa5576c265fec8bec8da39540334fd08e5c4b48",
+      "previousSha256": null
+    },
+    {
+      "path": "lib/newsbrief.js",
+      "deploymentSha1": "29bffd75fd0eb24fad0dcaeab8e7f84c1dea9adf",
+      "sha256": "ee6e2ba56299b693e0a930f153ef5076fd954c282fa1093ccd067beec211f5b8",
+      "previousSha256": "6989afd93f17e181f0075db75454ee569c613d536a9855a15fdccab483cf5b07"
+    },
+    {
+      "path": "lib/serverfiles.js",
+      "deploymentSha1": "d124a2244d9e57703fde29b0a9dc2615c6efa420",
+      "sha256": "df92a36b9889d289b6db4a5723c61ed2ce9cd292b5b1f916ec6f83539d91a3af",
+      "previousSha256": "ae272534006d3025fc4bdba8bb6dbf356969967d48ce55be0066b2adcfb3c330"
+    },
+    {
+      "path": "lib/setup.js",
+      "deploymentSha1": "9a2b32d1bf4ebf35f32e40747bd0c485826bc641",
+      "sha256": "d582e59c81c06c6d818d4f28e900db7ef217ba1146b984e65a47100764baa6c7",
+      "previousSha256": "44b75ad63acf5fa481e33646ebca40054fddf864c3d7cbab83d588b4130189a6"
+    },
+    {
+      "path": "lib/us_sectors.js",
+      "deploymentSha1": "0e871ef05845969e2a44f66ab8ebc019c56249a9",
+      "sha256": "4ffce6957a2d321e08c8a88f38b377b54bceaecc2e64c03c418cd86fb8bc9f2c",
+      "previousSha256": "a99091ce03de086e0c5cbf291019381512f7f02138dcf74f3b0cf4080adf6269"
+    },
+    {
+      "path": "tests/local-ai.test.mjs",
+      "deploymentSha1": "14c86f0a771ec3bc996289915b7c5019851d2735",
+      "sha256": "7587eead88fd952e816fca44b5e182e96b76e6134005b27c2038ab0a828a7a25",
+      "previousSha256": null
+    }
+  ]
+}

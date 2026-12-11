@@ -1,9 +1,9 @@
 // Read-only UI QA. Local /api/board GET requests use actual public production responses.
 // No fixtures, user credentials, mutations, or calls API interception.
-const {chromium,request}=require('playwright-core');
+const {chromium,request}=require('/Users/junsungkim/dev/naver-stock-reverse/rea/node_modules/playwright-core');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const base=process.argv[2]||'http://localhost:3126',production='http://127.0.0.1:8766';
+const base=process.argv[2]||'http://localhost:3126',production='https://www.tradingmanagerkr.com';
 const artifacts='/private/tmp/tm26-research-workspace-qa';fs.mkdirSync(artifacts,{recursive:true});
 (async()=>{
  const api=await request.newContext({extraHTTPHeaders:{Accept:'application/json'}});

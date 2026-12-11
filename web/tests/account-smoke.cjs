@@ -1,5 +1,5 @@
 // Synthetic sessions and intercepted account/admin mutations; never writes a real account.
-const {chromium}=require('playwright-core');
+const {chromium}=require('/Users/junsungkim/dev/naver-stock-reverse/rea/node_modules/playwright-core');
 const assert=require('node:assert/strict');const fs=require('node:fs');
 const base=process.argv[2]||'http://localhost:3146';const output='/private/tmp/tm26-account-check';fs.mkdirSync(output,{recursive:true});
 (async()=>{

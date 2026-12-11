@@ -1,5 +1,5 @@
 // Live browser → API → rendered value checks. No fixture data, account access, or trading.
-const {chromium}=require('playwright-core');
+const {chromium}=require('/Users/junsungkim/dev/naver-stock-reverse/rea/node_modules/playwright-core');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const base=process.argv[2]||'http://localhost:3126',local=new URL(base).hostname==='localhost';
 const artifacts=path.join(__dirname,'artifacts',`fincept-expanded-${Date.now()}`);fs.mkdirSync(artifacts,{recursive:true});
