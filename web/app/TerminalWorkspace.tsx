@@ -191,7 +191,7 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
   return <Provider><QueryClientProvider><HistoryViewContext.Provider value={historyStore}>
     <div className={`tm-workspace fc-workspace${selection.page === 'calls' ? ' fc-conference-workspace' : selection.page.split('/')[0] === 'board' ? ' fc-reader-workspace' : selection.area === 'terminal' && ['data', 'sources', 'dram', 'oil', 'maritime', 'etfs', 'sectors'].includes(selection.page) ? ' fc-scroll-workspace' : ''}`}>
       <header className="tm-workspace-header">
-        <div className="tm-header-side"><a className="tm-workspace-brand" href="/#terminal/overview" onClick={e => { e.preventDefault(); navigate("overview"); }} aria-label="TradingManager 홈"><strong>Trading<span>Manager</span></strong></a>
+        <div className="tm-header-side"><a className="tm-workspace-brand" href="/#terminal/overview" onClick={e => { e.preventDefault(); navigate("overview"); }} aria-label="TradingManager 홈"><svg viewBox="12 12 76 76" aria-hidden="true"><polyline points="19,71 35,52 47,61 61,40 69,47 81,28" fill="none" stroke="#12B85C" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round"/></svg><strong>Trading<span>Manager</span></strong></a>
         <div className="tm-history" role="group" aria-label="화면 이동">
           <button type="button" aria-label="뒤로 가기" title="뒤로 가기" disabled={position.index <= 0} onClick={() => history.back()}><ArrowLeft size={18}/></button>
           <button type="button" aria-label="앞으로 가기" title="앞으로 가기" disabled={position.index >= position.last} onClick={() => history.forward()}><ArrowRight size={18}/></button>
