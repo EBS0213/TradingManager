@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import industry_brief as brief
+from local_ai import has_model, installed, model_name, ollama_url
 
 ROOT = brief.ROOT
 SNAP = ROOT / 'data/industry-news/snapshot.json'
@@ -23,7 +24,6 @@ LOG = ROOT / 'logs/pretranslate.log'
 GEMMA = Path.home() / 'Projects/gemma-code-local'
 OVERRIDE = GEMMA / 'agent_hub/state/idle_override.json'
 TRAINING_LOCK = GEMMA / 'training.lock'
-MODEL = 'gemma4:12b'
 MAX_ITEMS = int(os.environ.get('PRETRANSLATE_MAX', '400'))
 USER_IDLE_SEC = 600
 FLOOR_MB = 500
@@ -111,17 +111,9 @@ def busy_reason():
     return None
 
 
-def ollama_up():
-    try:
-        with urlopen('http://127.0.0.1:11434/api/tags', timeout=2):
-            return True
-    except Exception:
-        return False
-
-
 def unload():
     try:
-        req = Request('http://127.0.0.1:11434/api/generate', data=json.dumps({'model': MODEL, 'keep_alive': 0}).encode(), headers={'content-type': 'application/json'})
+        req = Request(ollama_url() + '/api/generate', data=json.dumps({'model': model_name(), 'keep_alive': 0}).encode(), headers={'content-type': 'application/json'})
         urlopen(req, timeout=15).read()
     except Exception:
         pass
@@ -146,8 +138,12 @@ def main():
     if reason:
         print('건너뜀:', reason)
         return
-    if not ollama_up():
+    names = installed(timeout=2)
+    if names is None:
         print('건너뜀: Ollama 꺼져 있음(직접 켜지 않음)')
+        return
+    if not has_model(names, model_name()):
+        print('건너뜀: 모델 없음', model_name())
         return
     items = json.loads(SNAP.read_text(encoding='utf8')).get('items', [])
     items = sorted(items, key=lambda i: i.get('publishedAt') or '', reverse=True)[:1500]
