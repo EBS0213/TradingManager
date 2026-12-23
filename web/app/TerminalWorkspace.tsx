@@ -5,8 +5,10 @@ import dynamic from "next/dynamic";
 import { Provider } from "jotai";
 import TerminalDesk from "@/components/fincept/TerminalDesk";
 import { searchKey } from "@/components/fincept/data";
-import { ArrowLeft, ArrowRight, Search, Terminal, LayoutGrid } from "lucide-react";
+import { ArrowLeft, ArrowRight, Terminal, LayoutGrid } from "lucide-react";
 import { HistoryViewContext } from "@/components/app/HistoryView";
+import GlobalSearch, { type Security } from "@/components/app/GlobalSearch";
+import { isIndexTerm, securityPage } from "@/lib/terminal/security-search.mjs";
 import { QueryClientProvider } from "@/components/bloomberg/providers/query-client-provider";
 import { selectionFromHash, selectionForPage, selectionHash, acceptFramePage, isNativePage } from "@/lib/workspace-routing.mjs";
 
@@ -75,7 +77,6 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
   const [selection, setSelection] = useState<Selection>(initial);
   const [frameStarted, setFrameStarted] = useState(!isNativePage(initial.page));
   const [initialFramePage, setInitialFramePage] = useState(isNativePage(initial.page) ? "dash" : initial.page);
-  const [command, setCommand] = useState("");
   const [search, setSearch] = useState("");
   const [peers, setPeers] = useState(""); // 스크리너에서 누른 종목: 같은 업종 목록을 연다
   const [visit, setVisit] = useState(0); // 기록으로 돌아올 때마다 올려 화면을 저장된 상태로 다시 연다
@@ -166,12 +167,22 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
 
   const native = isNativePage(selection.page);
   const navigate = (page: string) => choose({area:"terminal",page});
-  const submitCommand = (event: React.FormEvent) => {
-    event.preventDefault(); const term=command.trim().toLocaleLowerCase(); if(!term)return;
-    const tool=resources.find(([id,label,code]) => [id,label,code.toLocaleLowerCase()].includes(term));
-    if(tool)navigate(tool[0]);
-    else { const isIndex=/kospi|kosdaq|nasdaq|sp500|dow|nikkei|dax|ftse/.test(searchKey(term)); const page=isIndex?'overview':'equities'; choose({area:"terminal",page},true,true,command.trim()); }
-    setCommand("");
+  // 화면 이름과 지수는 여기서 처리하고, 나머지는 종목으로 찾는다.
+  const runCommand = (text: string) => {
+    const term = text.toLocaleLowerCase(), tool = resources.find(([id,label,code]) => [id,label,code.toLocaleLowerCase()].includes(term));
+    if (tool) navigate(tool[0]);
+    else if (isIndexTerm(searchKey(term))) choose({area:"terminal",page:"overview"},true,true,text);
+    else return false;
+    return true;
+  };
+  const openSecurity = (item: Security) => {
+    const page = securityPage(item);
+    // 같은 종목을 다시 찾으면 그사이 바꾼 화면 상태 대신 처음부터 연다.
+    if (current.current.page === page && entry.current.search === item.symbol) {
+      writeEntry({ index: entry.current.index + 1, search: item.symbol, peers: "", views: {} }, true);
+      setVisit(value => value + 1);
+    }
+    choose({area:"terminal",page},true,true,item.symbol);
   };
   const selectedGroup = resourceGroups.find(([, , , pages]) => (pages as readonly string[]).includes(selection.page.split('/')[0])) || resourceGroups[0];
   const settingsPage = selection.page === "admin";
@@ -180,12 +191,12 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
   return <Provider><QueryClientProvider><HistoryViewContext.Provider value={historyStore}>
     <div className={`tm-workspace fc-workspace${selection.page === 'calls' ? ' fc-conference-workspace' : selection.page.split('/')[0] === 'board' ? ' fc-reader-workspace' : selection.area === 'terminal' && ['data', 'sources', 'dram', 'oil', 'maritime', 'etfs', 'sectors'].includes(selection.page) ? ' fc-scroll-workspace' : ''}`}>
       <header className="tm-workspace-header">
-        <div className="tm-header-side"><a className="tm-workspace-brand" href="/#terminal/overview" onClick={e => { e.preventDefault(); navigate("overview"); }} aria-label="TradingManager 홈"><strong>Trading<span>Manager</span></strong></a>
+        <div className="tm-header-side"><a className="tm-workspace-brand" href="/#terminal/overview" onClick={e => { e.preventDefault(); navigate("overview"); }} aria-label="TradingManager 홈"><svg viewBox="12 12 76 76" aria-hidden="true"><polyline points="19,71 35,52 47,61 61,40 69,47 81,28" fill="none" stroke="#12B85C" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round"/></svg><strong>Trading<span>Manager</span></strong></a>
         <div className="tm-history" role="group" aria-label="화면 이동">
           <button type="button" aria-label="뒤로 가기" title="뒤로 가기" disabled={position.index <= 0} onClick={() => history.back()}><ArrowLeft size={18}/></button>
           <button type="button" aria-label="앞으로 가기" title="앞으로 가기" disabled={position.index >= position.last} onClick={() => history.forward()}><ArrowRight size={18}/></button>
         </div></div>
-        <form className="fc-command" onSubmit={submitCommand}><Search size={13}/><input aria-label="종목 또는 기능 검색" placeholder="종목 / 기능 검색…" value={command} onChange={event => setCommand(event.target.value)}/><kbd>↵</kbd></form>
+        <GlobalSearch onPick={openSecurity} onCommand={runCommand}/>
         <div className="tm-header-side tm-header-end"><nav className="tm-areas" aria-label="작업 영역">
           <button className={selection.area === "terminal" ? "active" : ""} aria-pressed={selection.area === "terminal"} onClick={() => navigate("overview")}><Terminal size={14}/> 터미널 <small>TERMINAL</small></button>
           <button className={selection.area === "trading" ? "active" : ""} aria-pressed={selection.area === "trading"} onClick={() => choose({ area: "trading", page: "dash" })}><LayoutGrid size={14}/> 트레이딩 <small>TRADING</small></button>

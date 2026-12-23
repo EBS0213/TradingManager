@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRestoredView, useSavedView } from "../app/HistoryView";
 import CallTranscript from "./CallTranscript";
 import { CallDetail, getCalls } from "./ResearchDesk";
+import { exactInput } from "@/lib/search-input";
 import styles from "./ResearchWorkspace.module.css";
 
 type Tab = "report" | "strategy" | "calls";
@@ -20,7 +21,7 @@ function date(value?:string){return value?.slice(0,10)||"—";}
 function safeLink(value:string){try{const u=new URL(value);return ["http:","https:"].includes(u.protocol)?u.href:undefined;}catch{return undefined;}}
 
 // Reports are untrusted documents: isolate their layout and disable active content.
-function ReportBody({body,title}:{body:string;title:string}){
+export function ReportBody({body,title}:{body:string;title:string}){
   const [document,setDocument]=useState("");
   useEffect(()=>{
     if(!/<(?:!doctype|html|body|div|p|h[1-6]|table)\b/i.test(body)){setDocument("");return;}
@@ -69,7 +70,7 @@ export default function ResearchWorkspace({initialTab="report",postId,conference
   const loading=tab==="calls"?calls.isPending:posts.isPending;
   const error=tab==="calls"?calls.error:posts.error;
   return <div className={`${styles.root}${conferenceOnly?` ${styles.conferenceRoot}`:""}`}>
-    <div className={styles.toolbar}>{!conferenceOnly?<div className={styles.tabs} role="tablist" aria-label="리서치 유형">{tabs.map(([value,label])=><button key={value} type="button" role="tab" aria-selected={tab===value} onClick={()=>changeTab(value)}>{label}</button>)}</div>:null}<input type="search" aria-label={conferenceOnly?"컨퍼런스콜 검색":"리서치 제목 검색"} placeholder={tab==="calls"?"기업 · 티커 · 분기 검색":"리서치 제목 검색"} value={input} onChange={e=>{setInput(e.target.value);setSelectedId(0);}}/>{tab==="report"&&posts.data?.canWrite?<button type="button" onClick={()=>onNavigate("board")}>작성·관리</button>:null}<button type="button" onClick={()=>{if(tab==="calls")void calls.refetch();else{void posts.refetch();void detail.refetch();}}}>새로고침</button></div>
+    <div className={styles.toolbar}>{!conferenceOnly?<div className={styles.tabs} role="tablist" aria-label="리서치 유형">{tabs.map(([value,label])=><button key={value} type="button" role="tab" aria-selected={tab===value} onClick={()=>changeTab(value)}>{label}</button>)}</div>:null}<input {...exactInput} type="search" aria-label={conferenceOnly?"컨퍼런스콜 검색":"리서치 제목 검색"} placeholder={tab==="calls"?"기업 · 티커 · 분기 검색":"리서치 제목 검색"} value={input} onChange={e=>{setInput(e.target.value);setSelectedId(0);}}/>{tab==="report"&&posts.data?.canWrite?<button type="button" onClick={()=>onNavigate("board")}>작성·관리</button>:null}<button type="button" onClick={()=>{if(tab==="calls")void calls.refetch();else{void posts.refetch();void detail.refetch();}}}>새로고침</button></div>
     {tab==="report"?<div className={styles.tabs} role="tablist" aria-label="기업 보고서 국가">{([["kr","한국"],["us","미국"]] as const).map(([scope,label])=><button key={scope} type="button" role="tab" aria-selected={reportCountry===scope} onClick={()=>{if(scope!==reportCountry)step();setReportCountry(scope);setPage(1);setSelectedId(0);}}>{label}</button>)}</div>:null}
     {tab==="calls"&&processing?<p className={styles.ingestion} role="status">{processing.totalCalls?`이번 수집 ${processing.totalCalls}건 · 완료 ${processing.completedCalls||0}건 · 대기 ${Math.max(0,processing.totalCalls-(processing.completedCalls||0)-(processing.failedCalls||0))}건${processing.failedCalls?` · 보류 ${processing.failedCalls}건`:""} | `:""}{progressLabel} · 완성되면 자동으로 표시됩니다.</p>:null}
     <div className={styles.split}>

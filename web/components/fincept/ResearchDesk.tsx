@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { exactInput } from "@/lib/search-input";
 import styles from "./ResearchDesk.module.css";
 
-type CallItem = {
+export type CallItem = {
   code: string; name: string; market: string; quarter: string; date: string;
   sector: string; headline: string; summary: string; call: string;
   industry: string; outlook: string; madeAt: string;
@@ -166,7 +167,7 @@ function CallsDesk({ onNavigate }: Pick<ResearchDeskProps, "onNavigate">) {
 
   return <div className={`${styles.desk} ${styles.callsDesk}`}>
     <div className={`fc-toolbar ${styles.toolbar}`}>
-      <label className={styles.searchLabel}>저장 자료 검색<input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={100} placeholder="기업명 · 종목코드 · 분기" /></label>
+      <label className={styles.searchLabel}>저장 자료 검색<input {...exactInput} type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={100} placeholder="기업명 · 종목코드 · 분기" /></label>
       <label className={styles.searchLabel}>시장<select value={market} onChange={event => setMarket(event.target.value)}><option>전체</option><option>국내</option><option>해외</option></select></label>
       <span className="fc-muted">{filtered.length} / {allItems.length}건</span>
       <button type="button" className="fc-button" disabled={calls.isFetching || posts.isFetching} onClick={() => { void calls.refetch(); void posts.refetch(); }}>{calls.isFetching || posts.isFetching ? "조회 중…" : "재조회"}</button>
@@ -228,7 +229,7 @@ function CalendarDesk({ onNavigate, embedded = false }: Pick<ResearchDeskProps, 
 
   return <div className={styles.desk}>
     <div className={`fc-toolbar ${styles.toolbar}`}>
-      <label className={styles.searchLabel}>기업 검색<input type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={100} placeholder="회사명 · 티커" /></label>
+      <label className={styles.searchLabel}>기업 검색<input {...exactInput} type="search" value={search} onChange={event => setSearch(event.target.value)} maxLength={100} placeholder="회사명 · 티커" /></label>
       <span className="fc-muted">{days.length ? `${days.length}일 일정` : "실적 발표 일정"} · 미국 동부시간</span>
       <button type="button" className="fc-button" disabled={calendar.isFetching} onClick={() => { void calendar.refetch(); }}>{calendar.isFetching ? "조회 중…" : "재조회"}</button>
     </div>

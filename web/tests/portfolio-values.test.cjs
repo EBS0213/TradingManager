@@ -5,7 +5,7 @@ const ts = require('typescript');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../components/fincept/PortfolioDesk.tsx'), 'utf8');
 const compiled = ts.transpileModule(source, {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
 const moduleObject = {exports:{}};
-new Function('require','module','exports',compiled)(name => name === './data' ? {valid:n=>typeof n==='number'&&Number.isFinite(n)} : name.endsWith('.css') ? {} : require(name), moduleObject, moduleObject.exports);
+new Function('require','module','exports',compiled)(name => name === './data' ? {valid:n=>typeof n==='number'&&Number.isFinite(n)} : name.endsWith('.css') ? {} : name === '@/lib/search-input' ? {exactInput:{}} : name.startsWith('@/') ? require('../'+name.slice(2)) : require(name), moduleObject, moduleObject.exports);
 const {validPortfolioLot,portfolioValues,portfolioHistory}=moduleObject.exports;
 const lot = (changes={}) => ({id:'1',symbol:'IBM',name:'IBM',quantity:2,averageCost:100,acquiredOn:'2026-10-01',createdAt:'2026-10-01T12:00:00Z',updatedAt:'2026-10-01T12:00:00Z',...changes});
 const asset = (changes={}) => ({symbol:'IBM',name:'IBM',currency:'USD',price:120,change:3,asOf:'2026-10-20',status:'delayed',history:[],...changes});

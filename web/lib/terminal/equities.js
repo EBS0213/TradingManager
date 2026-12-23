@@ -116,6 +116,11 @@ export async function equityList({q='',page=1,pageSize=50,sort='volume',kind='al
     ...(sectors?{sector,sectorGroups:sectors.groups,totalEtfs:catalog.series.length}:{}),
     note:sectors?'미국 ETF 중 이름으로 산업·산업 테마를 식별한 목록입니다. 편입 종목이나 공식 산업 분류를 검증한 결과는 아닙니다. 시세는 Yahoo 일별 종가입니다.':`미국 전체 상장 ${kind==='etf'?'ETF':'주식·ETF'} 목록 · Yahoo 일별 종가 · 미관측 가격은 — 표시`}
 }
+// 검색용 이름·코드 목록. 시가총액은 저장된 값만 쓰고 시세를 새로 부르지 않습니다.
+export async function usSearchRows(){
+  const [names,meta]=await Promise.all([securityCatalog(),snapshot()])
+  return names.series.map(row=>{const saved=meta.rows.get(row.symbol);return {...row,marketCap:fullCap(numeric(saved?.['시가총액']),row,saved?.['현재가']).value}})
+}
 export async function equityPeers({symbol,page,pageSize}){
   const [data,names,meta]=await Promise.all([universe(),securityCatalog('stock'),snapshot()]),byName=new Map(names.series.map(row=>[row.symbol,row.name]))
   const quotes=new Map(data.series.map(row=>[row.symbol,{...row,name:byName.get(row.symbol)||row.name}]))

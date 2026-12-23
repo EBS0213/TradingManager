@@ -38,8 +38,10 @@ async function readPage(market,page,deadline){
   if(!Array.isArray(data.stocks)||data.page!==page||!Number.isInteger(data.totalCount)||data.totalCount<1||data.totalCount>20000)throw new Error('한국 전체 목록 형식 확인 실패')
   return data
 }
-async function universe(){
-  return cachedEconomy('equity_kr_universe_v2',TTL,async()=>{
+// 검색은 이름과 코드만 쓰므로 하루 안에 받은 목록이면 시세를 다시 부르지 않습니다.
+export const koreanSearchRows=async()=>(await universe(24*3600_000)).series
+async function universe(ttl=TTL){
+  return cachedEconomy('equity_kr_universe_v2',ttl,async()=>{
     const deadline=AbortSignal.timeout(25000),markets=['KOSPI','KOSDAQ']
     const first=await Promise.all(markets.map(market=>readPage(market,1,deadline)))
     const jobs=markets.flatMap((market,index)=>Array.from({length:Math.ceil(first[index].totalCount/PAGE_SIZE)-1},(_,i)=>({market,page:i+2})))

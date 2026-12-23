@@ -1,0 +1,18 @@
+.root{position:relative}
+.clear{display:flex;padding:2px;border:0;background:none;color:#b8b8b8;cursor:pointer}
+.clear:hover{color:#ffb454}
+.panel{position:absolute;z-index:60;top:calc(100% + 5px);left:0;right:0;min-width:320px;background:#0d0d0d;border:1px solid var(--tm-panel-border,rgba(237,161,44,.28));box-shadow:0 14px 40px #000c}
+.list{max-height:min(420px,60vh);overflow-y:auto;overscroll-behavior:contain}
+.list button{display:flex;align-items:center;gap:11px;width:100%;padding:7px 11px;border:0;border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.18));background:none;color:#eee;text-align:left;cursor:pointer}
+.list button[aria-selected=true]{background:#241a0b;box-shadow:inset 2px 0 #eda12c}
+.badge{position:relative;flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#25201a;border:1px solid #4f3c28;color:#f0b765;font-size:13px;font-weight:700}
+.badge i{position:absolute;right:-5px;bottom:-4px;font-size:12px;line-height:1;font-style:normal}
+.text{min-width:0;display:grid;gap:2px}
+.text b,.text small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.text b{font-size:13px;font-weight:600}
+.text small{font-size:11px;color:#a9afba}
+.text mark{background:none;color:#ff9d2e}
+.panel p{margin:0;padding:12px;color:#b8bec9;font-size:12px}
+.panel footer{display:flex;align-items:center;justify-content:space-between;padding:5px 11px;border-top:1px solid var(--tm-divider-border,rgba(237,161,44,.18));color:#9aa1ad;font-size:11px}
+.panel footer button{border:0;background:none;padding:3px 0;color:#efa345;font-size:12px;cursor:pointer}
+@media(max-width:760px){.panel{min-width:0}}

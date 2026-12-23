@@ -88,7 +88,8 @@ button, a, input, select, textarea { -webkit-tap-highlight-color:transparent; }
 button:focus-visible, a:focus-visible { outline:2px solid #ff9900; outline-offset:2px; }
 .tm-workspace { min-height:100dvh; background:#121212; color:#f2f2f2; font-family:var(--font-mono); font-size:12px; }
 .tm-workspace-header { display:flex; align-items:center; gap:24px; height:52px; padding:0 16px; background:#080808; border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.18)); }
-.tm-workspace-brand { display:flex; align-items:center; gap:12px; text-decoration:none; white-space:nowrap; }
+.tm-workspace-brand { display:flex; align-items:center; gap:7px; text-decoration:none; white-space:nowrap; }
+.tm-workspace-brand svg { flex:none; width:22px; height:22px; }
 .tm-workspace-brand strong { color:#f5f5f5; font-size:22px; line-height:1; letter-spacing:-1px; }
 .tm-workspace-brand strong span { color:#ff9900; }
 .tm-workspace-brand small { color:#b2b2b2; font-size:9px; letter-spacing:1px; max-width:86px; white-space:normal; line-height:1.4; }
