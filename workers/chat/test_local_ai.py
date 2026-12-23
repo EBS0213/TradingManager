@@ -14,9 +14,9 @@ from unittest.mock import patch
 WORKERS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(WORKERS), str(WORKERS / 'news'), str(WORKERS / 'chat')]
 import app
-import industry_brief as brief
 import local_ai
 import translate
+import translation
 
 
 class FakeOllama:
@@ -67,7 +67,6 @@ class LocalAiTests(unittest.TestCase):
         (self.root / 'web').mkdir()
         for target, name, value in ((local_ai, 'ROOT', self.root), (local_ai, 'SAVED', self.root / 'data/local-ai.json'),
                                     (translate, 'CACHE', self.root / 'data/industry-news/translations.json'),
-                                    (brief, 'HOLD', self.root / 'hold'), (brief, 'STARTED', [False]),
                                     # No gemma-code-local, launchd service or notes exist in this home folder.
                                     (Path, 'home', staticmethod(lambda: self.root))):
             change = patch.object(target, name, value)
@@ -118,18 +117,11 @@ class LocalAiTests(unittest.TestCase):
         os.environ['TM26_OLLAMA_URL'] = 'http://127.0.0.1:10'
         self.assertEqual(self.run_translate()['status'], 'off')
 
-    def test_ollama_is_never_started_or_stopped_without_the_dedicated_service(self):
-        with patch.object(subprocess, 'run', side_effect=AssertionError('must not run commands')):
-            self.assertFalse(brief.ensure_gemma(wait=0))
-            brief.stop_gemma()
-
-    def test_hold_file_still_prevents_starting_the_dedicated_service(self):
-        plist = self.root / 'Library/LaunchAgents/com.tm26.ollama.plist'
-        plist.parent.mkdir(parents=True)
-        plist.touch()
-        brief.HOLD.touch()
-        with patch.object(subprocess, 'run', side_effect=AssertionError('must not run commands')):
-            self.assertFalse(brief.ensure_gemma(wait=0))
+    def test_translation_never_starts_or_stops_ollama(self):
+        blocked = AssertionError('must not run commands')
+        with patch.object(subprocess, 'run', side_effect=blocked), patch.object(subprocess, 'Popen', side_effect=blocked), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(translation.translate(['Chip exports rise']), {})
 
 
 if __name__ == '__main__':

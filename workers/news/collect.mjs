@@ -37,7 +37,7 @@ const BASE_FEEDS=PROFILES.flatMap(profile=>['KR','GLOBAL'].flatMap(market=>['new
   const params=new URLSearchParams({q:query,hl:ko?'ko':'en-US',gl:ko?'KR':'US',ceid:ko?'KR:ko':'US:en'})
   return {id:`industry:search:${profile.id}:${market}:${kind}`,name:`${profile.label} ${ko?'국내':'외신'}${kind==='leadership'?' 기업인 발언':''}`,url:'https://news.google.com/rss/search?'+params,market,language:ko?'ko':'en',category:'industry',sector:profile.id,kind}
 })))
-// 2026-12-22 준성님: 산업별 '정책 뉴스'와 '대표 기업 소식'을 한국·일본·중국·미국·유럽 중심으로 모은다.
+// 산업별 '정책 뉴스'와 '대표 기업 소식'을 한국·일본·중국·미국·유럽 중심으로 모은다.
 // 일본·중국·미국·유럽은 영어 외신판으로 찾고(제목은 화면의 '한/영' 버튼으로 번역), 한국은 국내 매체에서 한국어로 찾는다.
 // 정책 기사는 제목에 그 나라(기관·지명)가 나와야 그 나라 정책으로 친다. 같은 기사가 여러 나라 검색에 걸리는 것을 막는다.
 export const COUNTRY_TERMS={
@@ -113,7 +113,7 @@ export async function collect(){
     let previous=[];try{previous=JSON.parse(await fs.readFile(path.join(DATA,'snapshot.json'),'utf8')).items||[]}catch{}
     const results=[],errors=[];let cursor=0
     await Promise.all(Array.from({length:4},async()=>{while(cursor<SEARCH_FEEDS.length){const feed=SEARCH_FEEDS[cursor++];try{results.push({feed,items:await readFeed(feed)})}catch(error){errors.push(`${feed.name}: ${error.message}`);results.push({feed,items:[]})}}}))
-    // Reuse the terminal's direct publisher feeds as newsbook/chat materials too.
+    // Reuse the terminal's direct publisher feeds as chat materials too.
     let terminal=[]
     const localBase=new URL(process.env.TM26_URL||'http://127.0.0.1:8766')
     if(localBase.protocol!=='http:'||localBase.hostname!=='127.0.0.1'||!localBase.port||localBase.username||localBase.password||localBase.pathname!=='/'||localBase.search||localBase.hash)throw new Error('Local terminal URL is required')

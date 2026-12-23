@@ -1,10 +1,10 @@
 // ============================================================
 //  뉴스 브리핑
 //  · GET  /api/brief            → 사이트에 보여줄 지난 브리핑 목록 (누구나)
-//  · GET  /api/brief?run=am|mid|pm → 브리핑을 만들어 저장하고 텔레그램으로 보냅니다
+//  · GET  /api/brief?run=am|mid|pm → 외부 작성기에 브리핑 작성을 맡깁니다
 //                                 (am 08:00 장전 · mid 12:00 장중 · close 16:30 장마감 · pm 23:00 해외)
 //                                 (x-screener-key 또는 관리자만)
-//  · ?preview=1 을 붙이면 보내지 않고 글만 보여줍니다.
+//  · ?preview=1 을 붙이면 저장하지 않고 글만 보여줍니다.
 //  · ?test=1    을 붙이면 '작동 확인용' 이라고 글 앞에 밝혀 둡니다.
 //  · ?purge=all 또는 ?purge=YYYY-MM-DD 로 저장된 브리핑을 지웁니다.
 // ============================================================
@@ -12,7 +12,7 @@ import { NextResponse } from 'next/server'
 import { currentUser } from '@/lib/auth'
 import { ensureSettings } from '@/lib/settings'
 import { getSql } from '@/lib/db'
-import { sendTelegram, todayKst } from '@/lib/brief'
+import { todayKst } from '@/lib/brief'
 import { buildNewsBrief, saveBrief, readBriefs, purgeBriefs, gatherFacts, briefPrompt, assembleBrief } from '@/lib/newsbrief'
 
 export const runtime = 'nodejs'
@@ -136,18 +136,15 @@ async function run(request) {
 
   const preview = sp.get('preview') === '1'
   const force = sp.get('force') === '1'
-  // 아침·오후 브리핑은 사이트에만 올립니다.
-  // 텔레그램은 오후 4시 30분 마감 브리핑 하나만 나갑니다 (?send=1 을 붙이면 이것도 보냅니다).
-  const send = sp.get('send') === '1'
 
-  // 주말에는 보내지 않습니다 (장이 없으니까요)
+  // 주말에는 만들지 않습니다 (장이 없으니까요)
   const t = todayKst()
   if (!force && (t.dow === 0 || t.dow === 6))
     return json({ ok: true, skipped: '주말' })
 
   // 시험용 — 주소로 모델과 검색을 바꿔볼 수 있습니다.
   //  예) ?run=am&preview=1&force=1&model=claude-opus-5&search=1
-  const opt = { preview, send }
+  const opt = { preview }
   if (sp.get('model')) opt.model = sp.get('model')
   if (sp.get('search')) opt.search = sp.get('search') === '1'
 
@@ -173,24 +170,14 @@ async function run(request) {
       + brief.text
   }
 
-  //  AI 가 쓰지 못한 예비 틀(숫자와 텔레그램 채널 이름만 나열한 글)은 **저장도 발송도 하지 않습니다**
-  //  (2026-10-05 사용자 지시). 크레딧·사용량이 떨어진 날 채널 이름만 줄줄이 실린 글이 나갔습니다.
+  //  AI 가 쓰지 못한 예비 틀(숫자만 나열한 글)은 **저장하지 않습니다** (2026-10-05).
   if (brief.writer !== 'ai')
-    return json({ ok: true, saved: false, sent: false, skipped: 'AI 글이 아니어서 올리지 않습니다',
+    return json({ ok: true, saved: false, skipped: 'AI 글이 아니어서 올리지 않습니다',
       errors: brief.errors })
 
-  try { const sql = await getSql(); await ensureSettings(sql) } catch { /* 저장 못 해도 발송은 합니다 */ }
+  try { const sql = await getSql(); await ensureSettings(sql) } catch { /* saveBrief 가 결과를 알려 줍니다 */ }
   const saved = await saveBrief(brief)
-
-  if (!send)
-    return json({ ok: true, saved, sent: false, writer: brief.writer,
-      meta: brief.meta, errors: brief.errors })
-
-  try { await sendTelegram(`<b>📰 TM2026 ${brief.title}</b>\n\n${brief.text}`) }
-  catch (e) {
-    return json({ ok: false, saved, error: String(e?.message || e) }, { status: 502 })
-  }
-  return json({ ok: true, saved, sent: true, writer: brief.writer })
+  return json({ ok: true, saved, writer: brief.writer, meta: brief.meta, errors: brief.errors })
 }
 
 export async function GET(request) { return run(request) }

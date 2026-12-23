@@ -722,8 +722,8 @@ export function scrubSources(text) {
 
 export async function buildNewsBrief(origin, slot = 'am', opt = {}) {
   const facts = await gatherFacts(origin, slot)
-  const input = { slot, facts, ...briefPrompt(facts), preview: Boolean(opt.preview), send: Boolean(opt.send) }
-  const job = await enqueueAI('brief', input, `brief:${facts.day}:${slot}:${opt.preview ? 'preview' : 'save'}:${opt.send ? 'send' : 'site'}`)
+  const input = { slot, facts, ...briefPrompt(facts), preview: Boolean(opt.preview) }
+  const job = await enqueueAI('brief', input, `brief:${facts.day}:${slot}:${opt.preview ? 'preview' : 'save'}`)
   return { writer: 'queued', job, text: '', errors: facts.errors }
 }
 
