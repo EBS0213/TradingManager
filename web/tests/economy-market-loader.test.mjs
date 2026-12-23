@@ -14,11 +14,11 @@ test('public commodity categories share the four-request ceiling and failed cate
   const requests = []
   let active = 0, maximum = 0, overlay = 0
   globalThis.fetch = async (url,options) => {
-    if(!String(url).includes('query1.finance.yahoo.com'))requests.push(String(url))
-    assert.ok(options.signal instanceof AbortSignal)
-    assert.equal(options.cache,'no-store')
     // The Yahoo intraday overlay is a separate fixed set of nine futures.
     if(String(url).includes('query1.finance.yahoo.com')){overlay++;return new Response('unavailable',{status:503})}
+    requests.push(String(url))
+    assert.ok(options.signal instanceof AbortSignal)
+    assert.equal(options.cache,'no-store')
     active++; maximum=Math.max(maximum,active)
     await new Promise(resolve=>setTimeout(resolve,5))
     active--
