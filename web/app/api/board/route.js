@@ -7,6 +7,7 @@ import { ensureBoard, showName, catOf, CATS, AUTO_ONLY, ADMIN_ONLY, catsFor, isA
 import { ensureFiles, linkFiles, relinkFiles } from '@/lib/files'
 import { reportMetadata, RESEARCH_STANDARD_MARKER } from '@/lib/research-metadata'
 import { getSql } from '@/lib/db'
+import { ensureReportImport } from '@/lib/terminal/research-feed.mjs'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -50,6 +51,7 @@ export async function GET(request) {
   //  데이터베이스에는 그 표가 없어서 목록 전체가 500 으로 죽습니다.
   //  (2026-08-25 배포 직후 실제로 이렇게 게시판이 열리지 않았습니다)
   await ensureFiles(sql)
+  await ensureReportImport(sql)
 
   // 갈래별 글 수를 **한 번에** 세어 옵니다 (2026-08-27).
   //  전에는 '이 갈래 몇 개' 를 따로 한 번 더 물어봤는데, 아래 GROUP BY 결과에
@@ -105,8 +107,10 @@ export async function GET(request) {
            (SELECT count(*)::int FROM screener_comment c WHERE c.post_id = p.id) AS comments,
            (SELECT count(*)::int FROM screener_file f WHERE f.post_id = p.id) AS files,
            (SELECT json_agg(f.filename) FROM screener_file f WHERE f.post_id = p.id) AS report_filenames,
-           (SELECT max(replace(replace(substring(f.filename from '(20[0-9]{2}[._-][01][0-9][._-][0-3][0-9])'), '.', '-'), '_', '-'))
-            FROM screener_file f WHERE f.post_id = p.id) AS report_sort_date
+           COALESCE((SELECT max(replace(replace(substring(f.filename from '(20[0-9]{2}[._-][01][0-9][._-][0-3][0-9])'), '.', '-'), '_', '-'))
+            FROM screener_file f WHERE f.post_id = p.id),
+            (SELECT max(i.report_date) FROM screener_report_import i WHERE i.post_id = p.id)) AS report_sort_date,
+           (SELECT max(i.report_date) FROM screener_report_import i WHERE i.post_id = p.id) AS imported_date
     FROM screener_post p JOIN screener_user u ON u.id = p.user_id
     WHERE p.cat = ${cat} AND (p.title ILIKE ${qa} OR p.title ILIKE ${qb})
       AND (${standard} NOT IN ('current', 'legacy')
@@ -129,6 +133,7 @@ export async function GET(request) {
     posts: rows.map((r) => ({
       id: Number(r.id), title: r.title, cat: r.cat,
       ...reportMetadata(r.body, r.report_filenames || []),
+      ...(r.imported_date ? { report_date: r.imported_date } : {}),
       preview: previewOf(r.body, r.cat),
       files: Number(r.files) || 0,
       author: showName(r), authorRole: r.role,

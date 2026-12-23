@@ -6,6 +6,7 @@ import { currentUser, ensureTables } from '@/lib/auth'
 import { ensureBoard, showName, catOf, ADMIN_ONLY, AUTO_ONLY, isAdmin, keyAdmin } from '@/lib/board'
 import { ensureFiles, linkFiles, isImage } from '@/lib/files'
 import { getSql } from '@/lib/db'
+import { ensureReportImport } from '@/lib/terminal/research-feed.mjs'
 import { reportMetadata } from '@/lib/research-metadata'
 
 export const runtime = 'nodejs'
@@ -49,6 +50,12 @@ export async function GET(request, { params }) {
       id: Number(x.id), filename: x.filename, title: x.title,
       bytes: Number(x.bytes), image: isImage(x.mime),
     }))
+    // 깃허브에서 받은 보고서의 PDF는 DB에 담지 않고 릴리스 주소로 엽니다.
+    await ensureReportImport(sql)
+    const imported = await sql`SELECT pdfs FROM screener_report_import WHERE post_id = ${id}`
+    files.push(...(imported[0]?.pdfs || []).map((pdf, index) => ({
+      id: -(index + 1), filename: pdf.filename, title: pdf.filename, bytes: Number(pdf.bytes) || 0, image: false, url: pdf.url,
+    })))
   } catch { /* 첨부를 못 읽어도 글은 보여줍니다 */ }
 
   const mine = Boolean(u) && p[0].email === u.email
