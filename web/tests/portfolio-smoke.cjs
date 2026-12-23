@@ -15,7 +15,7 @@ const stored=(...positions)=>JSON.stringify({version:1,positions,events:position
 let server,browser,logs='';
 async function api(body,headers={origin}){
   const response=await fetch(origin+'/api/portfolio',body?{method:'POST',headers:{...headers,'content-type':'application/json'},body:JSON.stringify(body)}:{});
-  return {status:response.status,...await response.json()};
+  return {status:response.status,...await response.json().catch(()=>({}))};
 }
 async function open(local){
   const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();
