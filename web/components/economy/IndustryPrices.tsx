@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import AutoDataStatus from './AutoDataStatus';
 import {useQuery} from '@tanstack/react-query';
 import type {EconomySeries} from './types';
+import {exactInput} from '@/lib/search-input';
 import styles from './IndustryPrices.module.css';
 
 const OilHistory=dynamic(()=>import('./OilHistory'),{loading:()=> <p role="status">장기 추이를 불러오는 중입니다…</p>});
@@ -30,7 +31,7 @@ export default function IndustryPrices({view}:{view:'dram'|'oil'}) {
   const order=view==='dram'?['dram-spot','dram-quote','module-spot','rdimm-quote','udimm-quote','sodimm-quote','gddr-spot','dram-contract','lpddr-quote']:['oil-crude','oil-products'];
   return <section className={`tm-economy eco-hub ${styles.root}`} aria-label={view==='dram'?'DRAM 부품별 가격':'국제 원유·석유제품 가격'}>
     <div className={styles.toolbar}><div><h2>{view==='dram'?'DRAM 부품별 가격':'국제 원유·석유제품 가격'}</h2><span>가격 {available}종</span></div>
-      <label>품목 검색<input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder={view==='dram'?'DDR5 · DDR4 · GDDR':'Dubai · 경유 · 나프타'}/></label>
+      <label>품목 검색<input {...exactInput} type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder={view==='dram'?'DDR5 · DDR4 · GDDR':'Dubai · 경유 · 나프타'}/></label>
     </div>
     {query.isPending?<p role="status">가격을 불러오는 중입니다…</p>:null}
     {query.isError?<p className="eco-alert" role="alert">가격 조회 지연 · 자동으로 재시도합니다.</p>:null}

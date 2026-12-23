@@ -9,6 +9,7 @@ import { calculateVolatilityMetrics } from "../bloomberg/lib/volatility";
 import { useRestoredView, useSavedView } from "../app/HistoryView";
 import TradingScore from "./TradingScore";
 import StockPriceChart from "./StockPriceChart";
+import { exactInput } from "@/lib/search-input";
 import styles from "./EquityResearch.module.css";
 
 type Source = { name: string; url: string };
@@ -365,7 +366,7 @@ export default function EquityResearch({ initialSearch = "", peerSymbol = "", as
     <div className={styles.searchbar}>
       <label>시장<select aria-label="조회 시장" value={market} onChange={event => { setMarket(event.target.value as "US" | "KR"); setInput(""); setSearch(""); setPage(1); setSymbol(""); setAnchor(""); setPeersOn(false); setHeld(""); setTab("overview"); setShowList(true); }}><option value="US">미국 · USD</option><option value="KR">한국 · KRW</option></select></label>
       {sectorMode ? <label>산업<select aria-label="산업 분류" value={sector} onChange={event => { setSector(event.target.value); setPage(1); setSymbol(""); setTab("overview"); setShowList(true); }}><option value="all">전체 산업 ({number(universe.data?.total)})</option>{universe.data?.sectorGroups?.map(group => <option key={group.id} value={group.id}>{group.label} ({number(group.count)})</option>)}</select></label> : null}
-      <label>종목 검색<input type="search" value={input} onChange={event => { setInput(event.target.value); setPeersOn(false); setHeld(symbol); setShowList(true); }} maxLength={80} placeholder={`${marketName} 종목 코드 · ${assetClass === "etf" ? "ETF명" : "기업명"}`} /></label>
+      <label>종목 검색<input {...exactInput} type="search" value={input} onChange={event => { setInput(event.target.value); setPeersOn(false); setHeld(symbol); setShowList(true); }} maxLength={80} placeholder={`${marketName} 종목 코드 · ${assetClass === "etf" ? "ETF명" : "기업명"}`} /></label>
       <label>정렬<select value={peersOn ? "score" : sort} disabled={peersOn} title={peersOn ? "같은 업종 목록은 점수순으로 보여줍니다" : undefined} onChange={event => { setSort(event.target.value); setPage(1); setShowList(true); }}>{peersOn ? <option value="score">점수 순</option> : null}<option value="volume">거래량 순</option><option value="marketCap">시가총액 순</option><option value="turnover">거래대금 순</option><option value="symbol">종목코드 순</option><option value="up">상승률 순</option><option value="down">하락률 순</option></select></label>
       {initialSearch || peerSymbol ? <a href="/#trading/dash" className={styles.backLink}>← 스크리너로 돌아가기</a> : null}
       <button type="button" aria-expanded={showList} aria-controls={listId} onClick={() => setShowList(value => !value)}>종목 목록 {showList ? "접기" : "열기"}</button>

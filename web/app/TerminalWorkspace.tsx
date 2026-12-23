@@ -7,6 +7,7 @@ import TerminalDesk from "@/components/fincept/TerminalDesk";
 import { searchKey } from "@/components/fincept/data";
 import { ArrowLeft, ArrowRight, Search, Terminal, LayoutGrid } from "lucide-react";
 import { HistoryViewContext } from "@/components/app/HistoryView";
+import { exactInput } from "@/lib/search-input";
 import { QueryClientProvider } from "@/components/bloomberg/providers/query-client-provider";
 import { selectionFromHash, selectionForPage, selectionHash, acceptFramePage, isNativePage } from "@/lib/workspace-routing.mjs";
 
@@ -185,7 +186,7 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
           <button type="button" aria-label="뒤로 가기" title="뒤로 가기" disabled={position.index <= 0} onClick={() => history.back()}><ArrowLeft size={18}/></button>
           <button type="button" aria-label="앞으로 가기" title="앞으로 가기" disabled={position.index >= position.last} onClick={() => history.forward()}><ArrowRight size={18}/></button>
         </div></div>
-        <form className="fc-command" onSubmit={submitCommand}><Search size={13}/><input aria-label="종목 또는 기능 검색" placeholder="종목 / 기능 검색…" value={command} onChange={event => setCommand(event.target.value)}/><kbd>↵</kbd></form>
+        <form className="fc-command" onSubmit={submitCommand}><Search size={13}/><input {...exactInput} aria-label="종목 또는 기능 검색" placeholder="종목 / 기능 검색…" value={command} onChange={event => setCommand(event.target.value)}/><kbd>↵</kbd></form>
         <div className="tm-header-side tm-header-end"><nav className="tm-areas" aria-label="작업 영역">
           <button className={selection.area === "terminal" ? "active" : ""} aria-pressed={selection.area === "terminal"} onClick={() => navigate("overview")}><Terminal size={14}/> 터미널 <small>TERMINAL</small></button>
           <button className={selection.area === "trading" ? "active" : ""} aria-pressed={selection.area === "trading"} onClick={() => choose({ area: "trading", page: "dash" })}><LayoutGrid size={14}/> 트레이딩 <small>TRADING</small></button>

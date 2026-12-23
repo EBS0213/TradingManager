@@ -10,6 +10,7 @@ import BriefingPanel from './BriefingPanel';
 import FuturesDashboard from './FuturesDashboard';
 import { useDashboardLayout } from './useDashboardLayout';
 import type { EconomySeries } from '../economy/types';
+import { exactInput } from '@/lib/search-input';
 
 type Navigate = (page: string) => void;
 const equityMarket = (symbol: string) => /^[0-9][0-9A-Z]{5}$/.test(symbol) ? 'KR' : 'US';
@@ -146,7 +147,7 @@ export default function TerminalDesk({ page, initialSearch = '', onNavigate }: {
     const url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); const a=document.createElement('a');a.href=url;a.download=`TM26-${page}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   return <div className="fc-desk">
-    {page !== 'overview' && <div className="fc-toolbar fc-filter"><Search size={13}/><input aria-label="터미널 데이터 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="종목 · 코드 · 뉴스 검색" />{page === 'market' && <select aria-label="시장 지역" value={region} onChange={e => setRegion(e.target.value)}><option value="all">전체 지역</option><option value="americas">미주</option><option value="emea">유럽·중동·아프리카</option><option value="asiaPacific">아시아·태평양</option></select>}{['market','equities','sectors','crypto','watchlist'].includes(page) && <><select aria-label="자산 정렬" value={sort} onChange={e => setSort(e.target.value)}><option value="default">기본 정렬</option><option value="up">상승률 순</option><option value="down">하락률 순</option></select><button className="fc-button" onClick={exportCSV}><Download size={12} />CSV</button><span>{items.length}개 표시</span></>}</div>}
+    {page !== 'overview' && <div className="fc-toolbar fc-filter"><Search size={13}/><input {...exactInput} aria-label="터미널 데이터 검색" value={search} onChange={e => setSearch(e.target.value)} placeholder="종목 · 코드 · 뉴스 검색" />{page === 'market' && <select aria-label="시장 지역" value={region} onChange={e => setRegion(e.target.value)}><option value="all">전체 지역</option><option value="americas">미주</option><option value="emea">유럽·중동·아프리카</option><option value="asiaPacific">아시아·태평양</option></select>}{['market','equities','sectors','crypto','watchlist'].includes(page) && <><select aria-label="자산 정렬" value={sort} onChange={e => setSort(e.target.value)}><option value="default">기본 정렬</option><option value="up">상승률 순</option><option value="down">하락률 순</option></select><button className="fc-button" onClick={exportCSV}><Download size={12} />CSV</button><span>{items.length}개 표시</span></>}</div>}
     {page === 'overview' ? <>
       <div className="fc-ticker-strip">{indices.filter(x => valid(x.price)).slice(0,8).map(x => <button key={x.symbol} onClick={() => choose(x)}><span>{x.symbol}</span><strong>{number(x.price)}</strong><b className={direction(x.changePercent)}>{change(x.changePercent)}</b></button>)}</div>
       <div className="fc-dashboard" ref={dashboardRef}>
