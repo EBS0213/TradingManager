@@ -18,7 +18,7 @@ async function install(name){
   const schema=`tm26_tour_test_${stamp}_${name}`,url=new URL(process.env.DATABASE_URL);
   schemas.push(schema);await pool.query(`CREATE SCHEMA ${schema}`);url.searchParams.set('options','-c search_path='+schema);
   db=new pg.Pool({connectionString:url.href,max:1});
-  server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(PORT)],{env:{...process.env,NODE_ENV:'production',DATABASE_URL:url.href,TM26_LOCAL_ONLY:'1',TM26_OLLAMA_URL:'http://127.0.0.1:19',TM26_CALL_TEST_URL:'http://127.0.0.1:19'},stdio:['ignore','pipe','pipe']});
+  server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(PORT)],{env:{...process.env,NODE_ENV:'production',DATABASE_URL:url.href,TM26_LOCAL_ONLY:'1',TM26_RESEARCH_FEED:'0',TM26_OLLAMA_URL:'http://127.0.0.1:19',TM26_CALL_TEST_URL:'http://127.0.0.1:19'},stdio:['ignore','pipe','pipe']});
   for(const stream of [server.stdout,server.stderr])stream.on('data',d=>{logs=(logs+d).slice(-5000)});
   for(let i=0;;i++){if(server.exitCode!==null||i>100)throw Error('Test server failed: '+logs);try{if((await fetch(origin+'/api/auth/me')).ok)break;}catch{}await pause(200);}
 }
@@ -83,6 +83,15 @@ const card='dialog[open] > div:last-child',spot='dialog[open] > div:first-child'
   const skip=await visit();await skip.tour.getByRole('button',{name:'건너뛰기'}).click();await until(async()=>await saved()==='done','saved skip');
   await skip.page.reload();await pause(800);assert.equal(await skip.tour.count(),0);await skip.close();
   assert.equal(await fetch(origin+'/api/local/tour',{method:'POST',headers:{origin:'http://evil.example'}}).then(r=>r.status),403);
+
+  // Reports downloaded automatically are not the user's own records; a post the user wrote is.
+  await db.query("DELETE FROM screener_settings WHERE key='first_run_tour'");
+  assert((await fetch(origin+'/api/board')).ok);
+  await db.query('CREATE TABLE IF NOT EXISTS screener_report_import (key TEXT PRIMARY KEY,post_id BIGINT NOT NULL,sha TEXT NOT NULL)');
+  const post=async()=>(await db.query("INSERT INTO screener_post(user_id,title,body,cat) SELECT id,'t','b','report' FROM screener_user WHERE role='admin' RETURNING id")).rows[0].id;
+  await db.query("INSERT INTO screener_report_import(key,post_id,sha) VALUES('r1',$1,'x')",[await post()]);assert.equal(await status(),true);
+  await post();assert.equal(await status(),false);assert.equal(await saved(),'existing');
+  await db.query('DELETE FROM screener_post');
 
   // Records kept only in this browser by an older version also mean an existing installation.
   await db.query("DELETE FROM screener_settings WHERE key='first_run_tour'");

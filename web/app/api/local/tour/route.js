@@ -21,7 +21,10 @@ const RECORDS={
   tm_training_sessions:sql=>sql`SELECT 1 FROM tm_training_sessions LIMIT 1`,
   tm_training_progress:sql=>sql`SELECT 1 FROM tm_training_progress LIMIT 1`,
   tm_chat_job:sql=>sql`SELECT 1 FROM tm_chat_job LIMIT 1`,
-  screener_post:sql=>sql`SELECT 1 FROM screener_post LIMIT 1`,
+  // 자동으로 받은 보고서(research-feed.mjs)는 새 설치에도 들어오므로 빼고 셉니다.
+  screener_post:async sql=>(await sql`SELECT to_regclass('screener_report_import')::text AS name`)[0].name
+    ?sql`SELECT 1 FROM screener_post WHERE id NOT IN (SELECT post_id FROM screener_report_import) LIMIT 1`
+    :sql`SELECT 1 FROM screener_post LIMIT 1`,
   conference_call_archive:sql=>sql`SELECT 1 FROM conference_call_archive LIMIT 1`,
 }
 async function hasRecords(sql){
