@@ -11,6 +11,7 @@ export type CallItem = {
   industry: string; outlook: string; madeAt: string;
   numbers: { k: string; v: string; note: string }[];
   sources: { label: string; url: string }[];
+  official?: { source: string; models: string[]; stage: "original" | "summarizing" | "translating" | "done"; done: number; total: number; kept?: number } | null;
 };
 type CallsResponse = { ingestion?: {code:string;stage:string;completed:number;total:number;totalCalls?:number;completedCalls?:number;failedCalls?:number;updatedAt:string}|null; items: CallItem[]; updated_at: string | null; page: number; pages: number; total: number };
 type PublicPost = { id: number; title: string; created_at: string; author: string };
@@ -78,6 +79,7 @@ export async function getCalls(signal: AbortSignal, archive?: { page: number; se
     sources: arrayValue(item.sources).map(objectValue).map(source => ({
       label: stringValue(source.label), url: stringValue(source.url),
     })),
+    official: item.official ? objectValue(item.official) as CallItem["official"] : null,
   })).filter(item => item.code || item.name).sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name, "ko"));
   return { items, ingestion: body.ingestion ? objectValue(body.ingestion) as CallsResponse["ingestion"] : null, updated_at: stringValue(body.updated_at) || null, page: Number(body.page) || 1, pages: Math.max(1, Number(body.pages) || 1), total: Math.max(0, Number(body.total) || items.length) };
 }
@@ -124,6 +126,19 @@ function TextSection({ title, text }: { title: string; text: string }) {
   </section>;
 }
 
+const STAGE = { original: "영어 원문만 저장됨", summarizing: "요점 정리 중", translating: "번역 중", done: "정리 완료" } as const;
+/** ROIC.ai 원문을 로컬 모델이 정리한 콜. 출처와 모델을 함께 밝힌다. */
+export function CallOrigin({ official }: { official: NonNullable<CallItem["official"]> }) {
+  return <p className={styles.metadata}><span>원문 {official.source}</span><span>{official.models.length ? `번역·요약 ${official.models.join(", ")}` : "번역 전"}</span><span>{STAGE[official.stage]}{official.stage === "translating" ? ` ${official.done}/${official.total}` : ""}</span></p>;
+}
+function OfficialSummary({ item, official }: { item: CallItem; official: NonNullable<CallItem["official"]> }) {
+  return <>
+    <CallOrigin official={official} />
+    {item.summary ? <><TextSection title="요점" text={item.summary} /><TextSection title="근거가 된 영어 원문" text={item.call} /></>
+      : <p className="fc-muted">{["original", "summarizing"].includes(official.stage) ? "로컬 AI가 준비되면 요점을 정리합니다. 그동안 영어 원문을 볼 수 있습니다." : "원문에서 근거를 확인한 요점이 없습니다. 영어 원문을 확인해 주세요."}</p>}
+  </>;
+}
+
 export function CallDetail({ item }: { item: CallItem }) {
   return <article className={styles.detail} aria-label={`${item.name || item.code} 컨퍼런스콜 상세`}>
     <header className={styles.detailHeader}>
@@ -132,6 +147,7 @@ export function CallDetail({ item }: { item: CallItem }) {
       <div className={styles.metadata}><span>회계분기 {item.quarter || "—"}</span><span>발표일 {item.date || "—"}</span></div>
       {item.headline ? <p className={styles.headline}>{item.headline}</p> : null}
     </header>
+    {item.official ? <OfficialSummary item={item} official={item.official} /> : <>
     <TextSection title="요약" text={item.summary} />
     <TextSection title="콜 상세 해설" text={item.call} />
     <section className={styles.textSection}>
@@ -144,7 +160,7 @@ export function CallDetail({ item }: { item: CallItem }) {
     </section>
     <TextSection title="산업 전망" text={item.industry} />
     <TextSection title="회사 전망" text={item.outlook} />
-    
+    </>}
   </article>;
 }
 

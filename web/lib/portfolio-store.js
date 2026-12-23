@@ -3,7 +3,7 @@
 // 삭제는 표시만 합니다. 옛 저장소에 남아 있는 같은 기록이 되살아나는 것을 막습니다.
 import {once} from './once'
 
-const ensurePortfolio=once('portfolio',async sql=>{
+export const ensurePortfolio=once('portfolio',async sql=>{
   await sql`CREATE TABLE IF NOT EXISTS tm_portfolio_lot (
     owner TEXT NOT NULL, id TEXT NOT NULL, payload JSONB NOT NULL, deleted BOOLEAN NOT NULL DEFAULT false,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY(owner,id))`

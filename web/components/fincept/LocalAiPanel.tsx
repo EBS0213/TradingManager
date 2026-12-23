@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSettingsArea } from "../app/SettingsLink";
 import styles from "./LocalAiPanel.module.css";
 
 type Pull = { model: string; state: "running" | "done" | "failed" | "cancelled"; phase: "downloading" | "verifying"; completed: number; total: number; error: string | null };
@@ -26,11 +27,7 @@ export default function LocalAiPanel() {
   const query = useQuery({ queryKey: KEY, queryFn: ({ signal }) => send(undefined, signal), staleTime: 0, retry: 1, refetchInterval: q => q.state.data?.pull?.state === "running" ? 1000 : false });
   const action = useMutation({ mutationFn: send, onMutate: () => client.cancelQueries({ queryKey: KEY }), onSuccess: data => { client.setQueryData(KEY, data); setConfirm(""); } });
   const data = query.data, pull = data?.pull, running = pull?.state === "running";
-  // 번역·챗봇의 안내를 누르고 왔으면 이 영역을 바로 보여 준다.
-  useEffect(() => {
-    const show = () => { try { if (!sessionStorage.getItem("tm-open-local-ai")) return; sessionStorage.removeItem("tm-open-local-ai"); } catch { return; } root.current?.scrollIntoView({ block: "start" }); root.current?.focus(); };
-    show(); addEventListener("tm-open-local-ai", show); return () => removeEventListener("tm-open-local-ai", show);
-  }, []);
+  useSettingsArea("local-ai", root);
   const percent = pull?.total ? Math.floor(pull.completed / pull.total * 100) : null;
   const has = (name: string) => !!data?.models.some(row => row.name === name);
   const rows = data ? [...data.choices.map(choice => ({ ...choice, installed: has(choice.name) })), ...data.models.filter(row => !data.choices.some(choice => choice.name === row.name)).map(row => ({ name: row.name, label: "설치된 다른 모델", size: row.bytes ? gb(row.bytes) : "—", installed: true }))] : [];

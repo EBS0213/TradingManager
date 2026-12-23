@@ -9,3 +9,6 @@
 .views button[aria-selected=true]{color:#ffc06c;background:#241a0d;border-bottom-color:#eda746}
 .body{display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto}
 .empty{margin:0;padding:28px 16px;color:#b9c2cd;border:1px solid var(--tm-panel-border,rgba(237,161,44,.28));background:#0d0d0d;line-height:1.7}
+.empty p{margin:0 0 10px}
+.empty ul{margin:0;padding-left:18px}
+.empty a:not([class]){color:#66caff}

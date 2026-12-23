@@ -14,7 +14,7 @@
 //  본문 대신 **첨부까지 다 보이는 제출 목록 페이지**로 연결합니다.
 // ============================================================
 
-const UA = () => process.env.SEC_UA
+export const secUserAgent = () => process.env.SEC_UA
   || 'TradingManager tradingmanagerkr@gmail.com'
 
 export const TICKMAP_KEY = 'sec_tickmap'
@@ -22,7 +22,7 @@ export const TICKMAP_VER = 1
 export const TICKMAP_TTL = 7 * 24 * 3600 * 1000       // 7일
 
 const H = () => ({
-  'user-agent': UA(),
+  'user-agent': secUserAgent(),
   accept: 'application/json',
   'accept-encoding': 'gzip, deflate',
 })
