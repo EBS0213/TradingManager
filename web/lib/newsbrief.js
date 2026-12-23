@@ -16,14 +16,10 @@ import { fetchTgFeeds } from '@/lib/tgfeed'
 import { fetchMacro, groupMacro } from '@/lib/macro'
 import { todayKst } from '@/lib/brief'
 import { enqueueAI } from '@/lib/local-ai'
+import { sectorRsLeaders } from '@/lib/brief-sector-rs.mjs'
 
 const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
-const num = (v) => {
-  const n = Number(String(v ?? '').replace(/,/g, ''))
-  return Number.isFinite(n) ? n : null
-}
 
 /* ── 낱말 사전 — '무슨 이야기가 몇 번 나왔나' 를 세는 데 씁니다 ───── */
 const MACRO = [
@@ -233,20 +229,7 @@ export async function gatherFacts(origin, slot) {
   facts.scoutUS = scoutFacts(snapsUS, '미국')
   if (rows.length) {
     // 업종별 RS 중앙값 상위 — 국내 업종만 봅니다
-    const by = new Map()
-    for (const r of rows) {
-      const sec = String(r['업종'] ?? ''); const rs = num(r['RS'])
-      if (!sec || sec === '-' || rs == null) continue
-      if (!by.has(sec)) by.set(sec, [])
-      by.get(sec).push(rs)
-    }
-    const med = (a) => {
-      const x = a.slice().sort((p, q) => p - q); const m = x.length >> 1
-      return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2
-    }
-    facts.업종RS = [...by.entries()].filter(([, v]) => v.length >= 5)
-      .map(([name, v]) => ({ 업종: name, RS중앙값: Math.round(med(v)), 종목수: v.length }))
-      .sort((a, b) => b.RS중앙값 - a.RS중앙값).slice(0, 5)
+    facts.업종RS = sectorRsLeaders(rows)
   }
 
   // 경제지표 — 이미 나온 것(실제치 포함)과 앞으로 나올 것을 나눕니다.
