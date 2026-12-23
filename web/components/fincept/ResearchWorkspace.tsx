@@ -21,7 +21,7 @@ function date(value?:string){return value?.slice(0,10)||"—";}
 function safeLink(value:string){try{const u=new URL(value);return ["http:","https:"].includes(u.protocol)?u.href:undefined;}catch{return undefined;}}
 
 // Reports are untrusted documents: isolate their layout and disable active content.
-function ReportBody({body,title}:{body:string;title:string}){
+export function ReportBody({body,title}:{body:string;title:string}){
   const [document,setDocument]=useState("");
   useEffect(()=>{
     if(!/<(?:!doctype|html|body|div|p|h[1-6]|table)\b/i.test(body)){setDocument("");return;}

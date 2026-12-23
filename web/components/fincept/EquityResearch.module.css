@@ -199,3 +199,6 @@
 .root .peerTable .selected>th{box-shadow:inset 3px 0 #eda12c}
 .root .peerTable .peerGroup,.root .peerTable .peerGroup:hover{height:auto;cursor:default;background:#131313}
 .root .peerTable .peerGroup th{text-align:left;color:#aeb7c4;font-size:11px;padding:3px 8px}
+/* 2026-12-23: 탭 줄이 세로 flex 안에서 눌려 19px로 납작해지던 것을 막고, 위 종목 머리글·아래 패널 제목과 간격을 둔다 */
+.tabs{flex:none;margin:6px 0 8px}
+.tabs button{padding:8px 18px;line-height:1.4}

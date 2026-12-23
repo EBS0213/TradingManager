@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { exactInput } from "@/lib/search-input";
 import styles from "./ResearchDesk.module.css";
 
-type CallItem = {
+export type CallItem = {
   code: string; name: string; market: string; quarter: string; date: string;
   sector: string; headline: string; summary: string; call: string;
   industry: string; outlook: string; madeAt: string;
