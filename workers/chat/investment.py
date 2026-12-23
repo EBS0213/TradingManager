@@ -437,7 +437,9 @@ def answer(question,history=(),symbol=None,model='gemma4:12b'):
     safe_history=[{'role':x['role'],'content':x['content'][:2000]} for x in history[-4:] if x.get('role') in ('user','assistant') and isinstance(x.get('content'),str)]
     started=time.monotonic()
     messages=[{'role':'system','content':POLICY+team_policy()+'\n질문 처리일: '+date.today().isoformat()},*safe_history,{'role':'user','content':question+'\n참고 자료(JSON):\n'+json.dumps(sources,ensure_ascii=False,separators=(',',':'))}]
-    model_lock=Path.home()/'dev/tm26-code-assistant/data/model.lock'
+    # The Mac mini shares one model lock with the code assistant; other computers keep it beside their own data.
+    shared=Path.home()/'dev/tm26-code-assistant'
+    model_lock=(shared/'data' if shared.is_dir() else DATA)/'model.lock'
     model_lock.parent.mkdir(parents=True,exist_ok=True)
     with model_lock.open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)

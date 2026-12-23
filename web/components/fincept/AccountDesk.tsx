@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { openTour } from '../app/FirstRunTour';
+import LocalAiPanel from './LocalAiPanel';
+import RoicKeyPanel from './RoicKeyPanel';
 import styles from './AccountDesk.module.css';
 
 const SESSION = ['workspace', 'session'] as const;
@@ -33,6 +36,7 @@ export function AdminDesk({ onNavigate }: { onNavigate: Navigate }) {
   const session = useSession();
   const summary = useQuery({ queryKey: ['admin', 'summary'], queryFn: () => request<Summary>('/api/admin/summary'), enabled: session.data?.signedIn === true && session.data.admin === true, staleTime: 0, retry: 1, refetchOnWindowFocus: false, refetchOnReconnect: false });
   return <div className={`fc-desk ${styles.desk}`}><Title title="설정" code="LOCAL SETTINGS" onNavigate={onNavigate}/>
+    {session.data?.admin && session.data.local ? <><LocalAiPanel/><RoicKeyPanel/></> : null}
     {!session.data?.admin ? <SessionGate loading={session.isPending} error={session.isError} denied={session.data?.signedIn} retry={() => void session.refetch()}/> : (summary.isPending || summary.isFetching) ? <div className="fc-empty" role="status">관리 자료를 조회하고 있습니다…</div> : summary.isError ? <div className="fc-alert" role="alert">{summary.error.message} <button type="button" className="fc-button" onClick={() => void summary.refetch()}>다시 조회</button></div> : summary.data ? <AdminContent key={summary.dataUpdatedAt} data={summary.data} local={session.data.local === true} onReload={() => void summary.refetch()}/> : null}
   </div>;
 }
@@ -59,7 +63,7 @@ function AdminContent({ data, local, onReload }: { data: Summary; local: boolean
     finally { setBusy(false); }
   };
   return <>
-    {local && <Section title="로컬 개인용"><p>이 컴퓨터의 이용자가 관리자입니다. 개인 기록과 차트게임·AI 대화 기록은 이 컴퓨터의 DB에 저장됩니다.</p><p>AI 챗봇은 로컬 Ollama 모델을 사용합니다. 외부 AI API를 설정하면 설치자가 입력한 키로 호출합니다.</p></Section>}
+    {local && <Section title="로컬 개인용"><p>이 컴퓨터의 이용자가 관리자입니다. 개인 기록과 차트게임·AI 대화 기록은 이 컴퓨터의 DB에 저장됩니다.</p><p>AI 챗봇은 로컬 Ollama 모델을 사용합니다. 외부 AI API를 설정하면 설치자가 입력한 키로 호출합니다.</p><button type="button" className="fc-button" onClick={openTour}>튜토리얼 다시 보기</button></Section>}
     {!local && <div className={styles.counts}>{[['total','가입자 수'],['verified','인증 완료'],['pending','인증 대기'],['new7','최근 7일 신규'],['active7','최근 7일 접속']].map(([key, label]) => <div className="fc-panel" key={key}><span>{label}</span><strong>{num(data.counts[key])}</strong></div>)}</div>}
     {!local && <Section title="회원 목록"><div className={styles.actions}><label>회원 검색<input type="search" aria-label="회원 검색" placeholder="이메일 · 닉네임" value={filter} onChange={event => setFilter(event.target.value)}/></label><span>{users.length}명</span></div><div className={styles.tableScroll}><table className="fc-table"><thead><tr><th>이메일</th><th>닉네임</th><th>권한</th><th>인증</th><th>가입일</th><th>마지막 접속</th></tr></thead><tbody>{users.map(user => <tr key={user.email}><th scope="row">{user.email}</th><td>{user.nickname || '—'}</td><td>{user.role === 'admin' ? '관리자' : '회원'}</td><td>{user.verified ? '완료' : '대기'}</td><td>{date(user.created_at)}</td><td>{date(user.last_login)}</td></tr>)}</tbody></table>{!users.length && <div className="fc-empty">조건에 맞는 회원이 없습니다.</div>}</div></Section>}
     <Section title="월간 유지 비용"><form onSubmit={save}><div className={styles.actions}><label>USD/KRW 환율<input type="number" aria-label="USD/KRW 환율" min="0.01" step="any" value={rate} onChange={event => { setRate(event.target.value); setDirty(true); }}/></label><button type="button" className="fc-button" onClick={() => { setCosts(old => [...old, { 항목: '', 금액: '', 통화: 'USD', 주기: '월', 메모: '' }]); setDirty(true); }}>항목 추가</button><button type="button" className="fc-button" onClick={() => { setCosts(old => [...old, ...COST_NAMES.filter(name => !old.some(cost => cost.항목.includes(name.split('—')[0].trim()))).map(name => ({ 항목: name, 금액: '', 통화: 'USD', 주기: name.startsWith('도메인') ? '연' : '월', 메모: '' }))]); setDirty(true); }}>기본 항목 채우기</button><button className="fc-button" disabled={busy || !dirty}>비용 저장</button><button type="button" className="fc-button" disabled={busy} onClick={onReload}>저장 내용 불러오기</button></div>

@@ -6,6 +6,9 @@
 //  POST /api/calls            헤더 x-screener-key. 맥이 만들어 밀어 넣습니다.
 //                             본문 { items: [ {...}, ... ] }
 //
+//  GET 목록에는 이용자의 ROIC.ai 키로 받아 로컬 모델이 정리한 콜(lib/terminal/call-official.js)도 함께 나옵니다.
+//  같은 분기의 게시 자료가 있으면 그 자료만 보이고, POST·내보내기·공개 목록은 게시 자료만 다룹니다.
+//
 //  documents에는 수집한 영문 전문과 같은 원문에서 만든 한국어 전문을 보관합니다.
 //  목록에서는 전문을 빼고, 선택한 콜만 /api/calls/transcript에서 읽습니다.
 // ============================================================
@@ -16,6 +19,7 @@ import { normalizeTranscriptSource, fiscalPeriod, retainTranscriptSource } from 
 import { normalizeCallDocuments, mergeCallDocuments } from '@/lib/terminal/call-documents.mjs'
 import { enqueueCallAlerts } from '@/lib/terminal/call-alerts'
 import { callCatalog } from '@/lib/terminal/call-catalog.mjs'
+import { ensureOfficialCalls, officialEnabled } from '@/lib/terminal/call-official'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -99,10 +103,14 @@ export async function GET(request) {
       return json({ok:true,items:records.map(row=>row.payload),legacyItems:legacy[0]?.value?.items||[]},
         {headers:{...UTF8,'cache-control':'no-store'}})
     }
+    await ensureOfficialCalls(sql)
     const rows = await sql`
-      SELECT payload - 'documents' AS payload, updated_at FROM conference_call_archive
-      WHERE payload->'pipeline'->>'id' = 'foolcalls-codex-v1'
-        AND (${code} = '' OR code = ${code})
+      WITH calls AS (
+        SELECT code, quarter, call_date, updated_at, payload - 'documents' AS payload FROM conference_call_archive
+          WHERE payload->'pipeline'->>'id' = 'foolcalls-codex-v1'
+        UNION ALL SELECT code, label, call_date, updated_at, item FROM tm_call_official_visible WHERE ${officialEnabled()}::boolean)
+      SELECT payload, updated_at FROM calls
+      WHERE (${code} = '' OR code = ${code})
         AND (${search} = '' OR code ILIKE ${pattern}
           OR quarter ILIKE ${pattern}
           OR payload->>'name' ILIKE ${pattern}
@@ -110,9 +118,12 @@ export async function GET(request) {
       ORDER BY call_date DESC, updated_at DESC, code ASC
       LIMIT ${limit} OFFSET ${offset}`
     const count = archive ? await sql`
-      SELECT COUNT(*)::int AS total FROM conference_call_archive
-      WHERE payload->'pipeline'->>'id' = 'foolcalls-codex-v1'
-        AND (${code} = '' OR code = ${code})
+      WITH calls AS (
+        SELECT code, quarter, call_date, updated_at, payload - 'documents' AS payload FROM conference_call_archive
+          WHERE payload->'pipeline'->>'id' = 'foolcalls-codex-v1'
+        UNION ALL SELECT code, label, call_date, updated_at, item FROM tm_call_official_visible WHERE ${officialEnabled()}::boolean)
+      SELECT COUNT(*)::int AS total FROM calls
+      WHERE (${code} = '' OR code = ${code})
         AND (${search} = '' OR code ILIKE ${pattern}
           OR quarter ILIKE ${pattern}
           OR payload->>'name' ILIKE ${pattern}

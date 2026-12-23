@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import LocalAiLink from '../app/LocalAiLink'
 import styles from './ChatWidget.module.css';
 type Message={id:string;role:'user'|'assistant';content:string};
 const TYPING='typing'
@@ -39,6 +40,7 @@ export default function ChatWidget(){
  <div className={styles.messages} aria-live="polite" aria-relevant="additions text">
  {cursor&&<button disabled={loadingOlder} onClick={async()=>{setLoadingOlder(true);try{await load(cursor)}finally{setLoadingOlder(false)}}}>{loadingOlder?'불러오는 중…':'이전 대화 보기'}</button>}
  {!loaded&&<p role="status">대화내역을 불러오는 중입니다.</p>}
+ {loaded&&online===false&&<p role="status">로컬 AI가 준비되지 않아 답변할 수 없습니다. <LocalAiLink onOpen={close}/></p>}
  {loaded&&!messages.length&&<div className={styles.intro}>시장·기업·투자 지표와 TradingManager 사용법을 질문하세요.<div className={styles.suggestions}>{['차트게임은 어떻게 사용해?','PER와 PBR의 차이는?','AAPL 현재 데이터 알려줘'].map(q=><button key={q} onClick={()=>{setInput(q);field.current?.focus()}}>{q}</button>)}</div></div>}
  {messages.map(m=><article key={m.id} className={m.role==='user'?styles.user:styles.answer}><b>{m.role==='user'?'나':'TradingManager AI'}</b><p>{m.content}</p></article>)}
  {preview&&<article className={styles.answer}><b>TradingManager AI</b><p>{preview}</p></article>}

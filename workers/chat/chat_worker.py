@@ -8,9 +8,9 @@ import json, re, time, threading, subprocess, os, signal
 from urllib.request import urlopen
 from pathlib import Path
 from app import ollama, remote, metrics
+from local_ai import has_model, installed, model_name
 ROOT=Path(__file__).resolve().parent
 CONFIG=ROOT.parents[1]/'web/.env.local'
-MODEL=os.environ.get('TM26_CHAT_MODEL','gemma4:12b')
 STOP=threading.Event(); ACTIVE={'lease':None}; LOCK=threading.Lock()
 def relay(payload):
     from urllib.request import Request
@@ -25,8 +25,7 @@ def model_available():
             sys.path.insert(0,str(runtime.parents[1]))
             from training.runtime import training_busy
             if training_busy():return False
-        with urlopen('http://127.0.0.1:11434/api/tags',timeout=3) as r:
-            return any(m['name']==MODEL for m in json.load(r).get('models',[]))
+        return has_model(installed() or set(),model_name())
     except Exception:return False
 
 def heartbeat():
@@ -74,7 +73,7 @@ def answer(job,progress=None):
             team_log({'event':'answer','seconds':round(time.monotonic()-started,1),'backend':'instant-data','checked':True})
             return facts['text']
         if facts and progress:progress(facts['text'])
-    return research_answer(q,history,symbol,MODEL)
+    return research_answer(q,history,symbol,model_name())
 
 def main():
     # One process per Mac; prevents duplicate generation after accidental launches.

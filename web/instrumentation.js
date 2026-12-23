@@ -5,5 +5,7 @@ export async function register() {
     startDashboardDataRefresh()
     const {startResearchFeed}=await import('./lib/terminal/research-feed-refresh')
     startResearchFeed()
+    const {startOfficialCalls}=await import('./lib/terminal/call-official')
+    startOfficialCalls()
   }
 }

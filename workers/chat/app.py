@@ -4,7 +4,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "desktop"))
 from local_config import base_url
 """Public chat dependencies only; no local research server."""
 
-import json, math, subprocess
+import json, math, subprocess, sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from local_ai import ollama_url
 
 from datetime import date
 
@@ -14,14 +17,12 @@ BASE=base_url()
 
 def ollama(route, payload):
     if route=='chat':
-        from pathlib import Path
         runtime=Path.home()/'Projects/gemma-code-local/training/runtime.py'
         if runtime.exists():
-            import sys
             sys.path.insert(0,str(runtime.parents[1]))
             from training.runtime import chat as generate
             return generate(payload,timeout=600)
-    req=Request('http://127.0.0.1:11434/api/'+route,json.dumps(payload).encode(),{'Content-Type':'application/json'})
+    req=Request(ollama_url()+'/api/'+route,json.dumps(payload).encode(),{'Content-Type':'application/json'})
     with urlopen(req,timeout=600) as r: return json.load(r)
 
 def remote(path):

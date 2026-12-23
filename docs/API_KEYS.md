@@ -12,6 +12,7 @@
 | `FRED_API_KEY` | 미국 금리·물가·GDP·버핏지수 | 무료 | 권장 |
 | `SEC_UA` | 미국 공시 조회용 연락처 (API 키가 아님) | 무료 | 권장 |
 | `ECOS_API_KEY` | 한국 경제지표 | 무료 | 선택 |
+| `ROIC_API_KEY` | 미국 컨퍼런스콜 원문 | 무료 | 선택 |
 | `ANTHROPIC_API_KEY` | AI 분석, 뉴스 브리핑 | 유료 | 선택 |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | 텔레그램 알림 | 무료 | 선택 |
 
@@ -92,6 +93,16 @@ launchctl kickstart -k gui/$(id -u)/com.tm26.local.web
 - 받는 곳: <https://ecos.bok.or.kr/api/> > 인증키 신청
 - 비용: 무료
 - 없으면: 한국 거시지표 칸만 건너뜀
+
+### `ROIC_API_KEY` (선택): 미국 컨퍼런스콜 원문, ROIC.ai
+
+- 쓰는 곳: 종목 화면의 컨퍼런스콜 탭. 회사별 최근 2개 분기의 영어 원문
+- 받는 곳: <https://www.roic.ai/dashboard> (가입한 뒤 API 키 복사)
+- 비용: 무료 요금제로 충분함 (1분에 5번까지 요청)
+- 넣는 법: 파일을 고치지 않고 프로그램의 **설정 → 컨퍼런스콜 키**에 붙여 넣으면 됨. 다시 시작할 필요 없음. `web/.env.local`에 `ROIC_API_KEY="..."`로 적으면 그 값이 먼저 적용됨
+- 주의: 키는 본인만 쓰고 다른 사람과 나누지 않음. 받은 원문과 번역을 다른 곳에 올리거나 팔지 않음
+- 번역·요약: **설정 → 로컬 AI 준비**를 마치면 이 컴퓨터에서 처리함. 준비하지 않으면 영어 원문만 보임
+- 없으면: 회사 IR 홈페이지와 SEC 공시 링크만 보임
 
 ### `ANTHROPIC_API_KEY` (선택, 유료): Claude API
 

@@ -14,7 +14,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'workers/chat'))
+sys.path[:0] = [str(ROOT / 'workers/chat'), str(ROOT / 'workers')]
+from local_ai import installed, model_name
 KST = timezone(timedelta(hours=9))
 CHAT = os.environ.get('TM26_BRIEF_CHAT', '여기에_방번호_입력')
 SECTORS = [('semiconductor', '반도체'), ('automotive', '자동차'), ('refining', '정유/화학'), ('renewable', '신재생'),
@@ -79,20 +80,18 @@ def ensure_gemma(wait=90):
     """번역에 쓸 젬마(Ollama)가 꺼져 있으면 launchd 서비스(com.tm26.ollama)를 올리고 기다린다."""
     import subprocess
     def up():
-        try:
-            with urlopen('http://127.0.0.1:11434/api/tags', timeout=2):
-                return True
-        except Exception:
-            return False
+        return installed(timeout=2) is not None
     if up():
         return True
     if HOLD.exists():
         return False  # 준성님 지시(12/22): Ollama 를 켜지 않는다. 다시 쓰려면 이 파일을 지운다.
+    plist = Path.home() / 'Library/LaunchAgents/com.tm26.ollama.plist'
+    if sys.platform != 'darwin' or not plist.exists():
+        return False  # 전용 서비스가 없는 컴퓨터에서는 이용자가 켠 Ollama 만 쓰고, 켜거나 끄지 않는다.
     STARTED[0] = True
     uid = os.getuid()
-    plist = Path.home() / 'Library/LaunchAgents/com.tm26.ollama.plist'
     label = f'gui/{uid}/com.tm26.ollama'
-    if subprocess.run(['/bin/launchctl', 'print', label], capture_output=True).returncode != 0 and plist.exists():
+    if subprocess.run(['/bin/launchctl', 'print', label], capture_output=True).returncode != 0:
         subprocess.run(['/bin/launchctl', 'bootstrap', f'gui/{uid}', str(plist)], capture_output=True)
     subprocess.run(['/bin/launchctl', 'kickstart', label], capture_output=True)
     for _ in range(wait // 3):
@@ -112,7 +111,7 @@ def translate(titles):
         from app import ollama
         prompt = ('다음 영어·일본어·중국어 뉴스 제목(또는 요약)을 자연스러운 한국어로 번역하세요. 숫자는 그대로 두고, 회사명·인명·지명은 한국에서 쓰는 표기로 옮기되 확실하지 않으면 원문 그대로 두세요. 설명을 덧붙이지 마세요. 용어: リフレ派=리플레이션파(금융완화 지지파), 日銀=일본은행, 経産省=경제산업성, 工信部=공업정보화부, 人民银行=중국인민은행, 国务院=국무원, 发改委=국가발전개혁위원회, 比亚迪=BYD, 华为=화웨이, 宁德时代=CATL, 中芯国际=SMIC, 英伟达=엔비디아, 特斯拉=테슬라, 黄仁勋=젠슨 황(일본어에서는 ジェンスン・ファン 또는 엔비디아 CEO 문맥의 「ファン」만 「황」으로 옮기고, 그 밖의 ファン은 문맥대로 팬·냉각 팬·펀드(ファンド)로 옮길 것), 閣議=각의, 円安=엔저, 円高=엔고, 财政经济部=재정경제부(한국 부처 이름은 현재 공식 명칭인 재정경제부로), 半年度=반기(상반기가 아님), IT之家=IT즈자, Nvidia·NVIDIA=엔비디아, Orange County=오렌지카운티, Nikkei=닛케이. '
                   '입력과 같은 길이의 JSON 문자열 배열만 출력하세요.\n' + json.dumps(titles, ensure_ascii=False))
-        res = ollama('chat', {'model': 'gemma4:12b', 'messages': [{'role': 'user', 'content': prompt}], 'think': False,
+        res = ollama('chat', {'model': model_name(), 'messages': [{'role': 'user', 'content': prompt}], 'think': False,
                               'stream': False, 'keep_alive': -1, 'options': {'num_ctx': 8192, 'num_predict': 2500, 'temperature': 0}})
         text = res.get('message', {}).get('content', '')
         arr, _ = json.JSONDecoder().raw_decode(text[text.index('['):])  # 뒤에 붙은 설명 글은 버린다

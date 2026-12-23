@@ -5,7 +5,7 @@ const {spawn}=require('node:child_process');
 const {once}=require('node:events');
 const pg=require('pg');
 const {chromium}=require('playwright-core');
-const schema='tm26_records_test_'+Date.now(),origin='http://127.0.0.1:8767';
+const schema='tm26_records_test_'+Date.now(),origin='http://127.0.0.1:8795';
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL});
 let server,browser,logs='';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
@@ -17,9 +17,10 @@ async function api(path,body,method=body===undefined?'GET':'POST',extra={}){
 (async()=>{try{
  await pool.query(`CREATE SCHEMA ${schema}`);
  const url=new URL(process.env.DATABASE_URL);url.searchParams.set('options','-c search_path='+schema);
- server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','8767'],{cwd:process.cwd(),env:{...process.env,NODE_ENV:'production',DATABASE_URL:url.href,TM26_LOCAL_ONLY:'1',TM26_LOCAL_TOKEN:'a'.repeat(64),TM26_CHAT_WORKER_TOKEN:'b'.repeat(64)},stdio:['ignore','pipe','pipe']});
+ server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','8795'],{cwd:process.cwd(),env:{...process.env,NODE_ENV:'production',DATABASE_URL:url.href,TM26_LOCAL_ONLY:'1',TM26_LOCAL_TOKEN:'a'.repeat(64),TM26_CHAT_WORKER_TOKEN:'b'.repeat(64)},stdio:['ignore','pipe','pipe']});
  for(const stream of [server.stdout,server.stderr])stream.on('data',d=>{logs=(logs+d).slice(-10000)});
  await ready();
+ await api('/api/local/tour',{}); // the first-run tour has its own test
  const account=await api('/api/auth/me');assert.equal(account.local,true);assert.equal(account.signedIn,true);assert.equal(account.admin,true);
  browser=await chromium.launch({...(process.env.TEST_CHROME_PATH?{executablePath:process.env.TEST_CHROME_PATH}:process.platform==='darwin'?{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:{channel:'chrome'}),headless:true});
  const context=await browser.newContext({viewport:{width:1440,height:1080}}),page=await context.newPage();
