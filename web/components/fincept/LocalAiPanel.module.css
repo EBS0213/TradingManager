@@ -22,3 +22,5 @@
 .keyForm{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-bottom:12px}
 .keyForm label{display:flex;flex:1 1 260px;max-width:460px;flex-direction:column;gap:6px;font-size:12px}
 .keyForm input{min-width:0;padding:7px 9px;border:1px solid #50545b;background:#080a0d;color:#e4e7eb}
+.toggle{display:inline-flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer}
+.toggle input{accent-color:#eda12c}

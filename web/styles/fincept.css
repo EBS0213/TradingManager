@@ -35,6 +35,8 @@
 .fc-news-wire a{grid-template-columns:90px minmax(0,1fr);align-items:center}
 .fc-brief-controls{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.18))}
 .fc-brief-controls select{flex:1;min-width:0;padding:5px 7px;background:#101010;color:#eee;border:1px solid var(--tm-panel-border,rgba(237,161,44,.28));font-size:13px}
+.fc-brief-note{padding:8px 12px;border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.18));color:#ffb454;font-size:13px;line-height:1.6}
+.fc-brief-note.is-error{color:#ff8b9b}
 .fc-brief-body{max-height:440px;overflow:auto;padding:11px 12px;white-space:pre-wrap;font-size:14px;line-height:1.8;color:#e1e1e1}
 .fc-brief-meta{padding:6px 12px;border-top:1px solid var(--tm-divider-border,rgba(237,161,44,.18));color:#cacaca;font-size:11px}
 .fc-conference-tabs{display:flex;gap:0;border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.18));background:#0c0c0c;padding:0 8px}
@@ -139,6 +141,7 @@
  .fc-dashboard-focus-column>.fc-panel.fc-dash-briefing{flex:3 1 0!important;min-height:150px!important}
  .fc-dashboard-focus-column>.fc-panel.fc-dash-news{flex:3 1 0!important;min-height:150px!important}
  .fc-dash-briefing>.fc-brief-body,.fc-dash-news>.fc-news-wire{overflow:auto}
+ .fc-dashboard-column>.fc-dash-briefing.fc-panel>:is(.fc-brief-controls,.fc-brief-note,.fc-brief-meta){flex:none}
  /* 1열: 글로벌 시장이 가장 길고 관심 목록은 남는 높이를 쓴다 */
  .fc-dashboard-market-column>.fc-panel.fc-dash-indices{flex:5 1 0!important}
  .fc-dashboard-market-column>.fc-panel.fc-dash-watchlist{flex:1 1 0!important;min-height:110px!important}

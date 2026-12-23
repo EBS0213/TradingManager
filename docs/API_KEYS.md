@@ -13,7 +13,7 @@
 | `SEC_UA` | 미국 공시 조회용 연락처 (API 키가 아님) | 무료 | 권장 |
 | `ECOS_API_KEY` | 한국 경제지표 | 무료 | 선택 |
 | `ROIC_API_KEY` | 미국 컨퍼런스콜 원문 | 무료 | 선택 |
-| `ANTHROPIC_API_KEY` | AI 분석, 뉴스 브리핑 | 유료 | 선택 |
+| `ANTHROPIC_API_KEY` | AI 분석, 시황 브리핑 | 유료 | 선택 |
 
 ## 1. 먼저 설치하기
 
@@ -103,12 +103,12 @@ launchctl kickstart -k gui/$(id -u)/com.tm26.local.web
 
 ### `ANTHROPIC_API_KEY` (선택, 유료): Claude API
 
-- 쓰는 곳: 터미널의 AI 분석, 뉴스 브리핑
+- 쓰는 곳: 터미널의 AI 분석, 시황 브리핑
 - 받는 곳: <https://platform.claude.com/settings/keys> > Create key
 - 비용: 쓴 만큼 본인 계정에서 결제됨. Settings > Billing에서 크레딧을 먼저 구입
 - 켜는 법: 키를 넣고 `TM26_PAID_AI_ENABLED="1"`로 바꿔야 작동함 (기본값 `"0"`)
 - 참고: 키는 만들 때 한 번만 보이므로 바로 복사해 두세요. `BRIEF_MODEL`은 쓸 모델 이름이며, 비워 두면 자동으로 고릅니다.
-- 없으면: 외부 AI 기능만 꺼짐. 로컬 챗봇은 별개
+- 없으면: 터미널의 AI 분석만 꺼짐. 시황 브리핑은 로컬 AI가 쓰고, 로컬 챗봇은 별개
 
 ## 4. 지금은 준비하지 않아도 되는 항목
 

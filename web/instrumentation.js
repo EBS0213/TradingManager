@@ -7,5 +7,7 @@ export async function register() {
     startResearchFeed()
     const {startOfficialCalls}=await import('./lib/terminal/call-official')
     startOfficialCalls()
+    const {startBriefSchedule}=await import('./lib/brief-writer')
+    startBriefSchedule()
   }
 }

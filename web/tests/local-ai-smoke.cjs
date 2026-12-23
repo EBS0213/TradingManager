@@ -49,7 +49,7 @@ let server,browser,logs='';
   await page.goto(origin+'/#terminal/overview');
   await page.getByRole('button',{name:'AI 챗봇 열기'}).click();
   await page.getByText('로컬 AI가 준비되지 않아 답변할 수 없습니다').waitFor();await shot('1-chat');
-  await page.getByRole('link',{name:'로컬 AI 준비'}).click();
+  await page.getByLabel('TradingManager AI 챗봇').getByRole('link',{name:'로컬 AI 준비'}).click();
   await panel.getByText('모델 없음',{exact:true}).waitFor();
   await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='로컬 AI 준비');await shot('2-no-model');
 
