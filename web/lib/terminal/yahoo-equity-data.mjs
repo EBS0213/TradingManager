@@ -30,7 +30,7 @@ export function projectYahooStatistics(data,symbol,retrievedAt=new Date().toISOS
  const currency=financial.financialCurrency||null,financialAsOf=date(stats.mostRecentQuarter)?.slice(0,10)||null
  return {symbol,source,retrievedAt,marketAsOf:date(data.price.regularMarketTime),financialAsOf,
   per:raw(summary.trailingPE),pbr:raw(stats.priceToBook),enterpriseToEbitda:raw(stats.enterpriseToEbitda),dividendYieldPercent:percent(summary.dividendYield),
-  high52:raw(summary.fiftyTwoWeekHigh),low52:raw(summary.fiftyTwoWeekLow),sharesOutstanding:raw(stats.sharesOutstanding),floatShares:raw(stats.floatShares),
+  high52:raw(summary.fiftyTwoWeekHigh),low52:raw(summary.fiftyTwoWeekLow),sharesOutstanding:raw(stats.sharesOutstanding),impliedShares:raw(stats.impliedSharesOutstanding),floatShares:raw(stats.floatShares),
   netMarginPercent:percent(financial.profitMargins??stats.profitMargins),operatingMarginPercent:percent(financial.operatingMargins),roePercent:percent(financial.returnOnEquity),
   consensus:{mean:raw(financial.targetMeanPrice),high:raw(financial.targetHighPrice),low:raw(financial.targetLowPrice),count:raw(financial.numberOfAnalystOpinions),currency,source,retrievedAt},
   trailing:{currency,revenue:raw(financial.totalRevenue),netIncome:raw(stats.netIncomeToCommon),eps:currency==='USD'?raw(stats.trailingEps):null,ebitda:raw(financial.ebitda),financialAsOf,source,retrievedAt}}
@@ -47,6 +47,8 @@ export function enrichUsEquity(item,yahoo){
  for(const key of ['netMarginPercent','operatingMarginPercent','roePercent'])if(!finite(fundamentals[key])&&finite(yahoo[key]))fundamentals[key]=yahoo[key]
  fundamentals.profitabilityPeriod='최근 12개월 (TTM)';fundamentals.profitabilityAsOf=yahoo.financialAsOf;fundamentals.profitabilitySource=yahoo.source
  if(!finite(profile.sharesOutstanding)&&yahoo.sharesOutstanding>0){profile.sharesOutstanding=yahoo.sharesOutstanding;profile.source=yahoo.source}
+ // 주식 종류가 여러 개인 회사: Yahoo 의 sharesOutstanding 은 상장 종류만 센다. 시가총액은 전체 종류 합계(implied)로 계산해야 맞다.
+ if(yahoo.impliedShares>0&&yahoo.impliedShares>(profile.sharesOutstanding||0)*1.02){profile.classSharesOutstanding=profile.sharesOutstanding;profile.sharesOutstanding=yahoo.impliedShares;profile.sharesBasis='전체 주식 종류 합계';profile.source=yahoo.source}
  profile.floatShares=yahoo.floatShares;profile.floatSource=yahoo.source;profile.floatRetrievedAt=yahoo.retrievedAt
  const trailing=yahoo.trailing
  if(!reported&&trailing.currency==='USD'){
@@ -54,5 +56,6 @@ export function enrichUsEquity(item,yahoo){
  }
  // Foreign-currency ADR financials are displayed in their reported currency in
  // the TTM panel. They cannot become USD earnings or USD price targets.
- return {...item,profile,fundamentals,trailingFinancials:trailing,consensus:yahoo.consensus.currency==='USD'?yahoo.consensus:item.consensus,yahooStatus:yahoo.stale?'stale':'available'}
+ const impliedCap=!finite(item.marketCap)&&yahoo.impliedShares>0&&finite(item.price)?yahoo.impliedShares*item.price:null
+ return {...item,...(impliedCap?{marketCap:impliedCap,marketCapEstimated:true}:{}),profile,fundamentals,trailingFinancials:trailing,consensus:yahoo.consensus.currency==='USD'?yahoo.consensus:item.consensus,yahooStatus:yahoo.stale?'stale':'available'}
 }

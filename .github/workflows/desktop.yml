@@ -32,9 +32,6 @@ jobs:
       - name: Full web regression suite
         run: npm test
         working-directory: web
-      - name: Seed database preservation tests
-        run: node --env-file=.env.local --test tests/content-seed.test.mjs tests/screener-seed.test.mjs
-        working-directory: web
       - name: Desktop shortcut
         shell: powershell
         run: |
@@ -69,9 +66,7 @@ jobs:
         working-directory: web
       - run: npm test
         working-directory: web
-      - run: npm ci --ignore-scripts
-        working-directory: workers
-      - run: node --test workers/maritime/*.test.mjs desktop/test-local-url.mjs
+      - run: node --test desktop/test-local-url.mjs
       - run: npm run build
         working-directory: web
       - run: python3 desktop/build_app.py

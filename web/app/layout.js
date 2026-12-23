@@ -1,4 +1,5 @@
 import ChatWidget from '@/components/chat/ChatWidget'
+import AutoUpdate from '@/components/app/AutoUpdate'
 import '../styles/terminal.css'
 import '../styles/economy.css'
 import '../styles/fincept.css'
@@ -11,7 +12,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="ko">
-      <body style={{ margin: 0 }}>{children}<ChatWidget /></body>
+      <body style={{ margin: 0 }}>{children}<ChatWidget /><AutoUpdate /></body>
     </html>
   )
 }

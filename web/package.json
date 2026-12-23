@@ -1,5 +1,5 @@
 {
-  "name": "tradingmanager",
+  "name": "minervini-web",
   "private": true,
   "version": "1.0.0",
   "scripts": {
@@ -29,7 +29,7 @@
     "lightweight-charts": "5.2.1",
     "linkedom": "^0.18.14",
     "lucide-react": "^0.454.0",
-    "next": "16.4.3",
+    "next": "16.4.5",
     "pg": "^8.22.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

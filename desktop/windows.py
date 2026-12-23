@@ -138,9 +138,6 @@ def install(check_only=False, no_shortcut=False):
     config = read_config()
     check_port(urlparse(config['DATABASE_URL']).port)
     check_port(urlparse(base_url(config)).port)
-    report_env = ROOT / 'report-automation/.env'
-    if not report_env.exists():
-        write_private(report_env, ''.join(f'{key}={json.dumps(config[key])}\n' for key in ['SCREENER_KEY', 'TM26_URL', 'SITE_URL']))
     python = ROOT / '.venv/Scripts/python.exe'
     if not python.exists():
         subprocess.run([sys.executable, '-m', 'venv', str(ROOT / '.venv')], check=True)
@@ -155,7 +152,6 @@ def install(check_only=False, no_shortcut=False):
         if exists != '1':
             subprocess.run([str(pg / 'createdb.exe'), '-h', '127.0.0.1', '-p', str(urlparse(config['DATABASE_URL']).port), '-U', 'tm26', 'tm26'], env=env, check=True)
         subprocess.run([node, str(npm), 'ci'], cwd=ROOT / 'web', check=True)
-        subprocess.run([node, str(npm), 'ci', '--ignore-scripts'], cwd=ROOT / 'workers', check=True)
         subprocess.run([node, '--env-file=.env.local', 'scripts/init-db.mjs'], cwd=ROOT / 'web', check=True)
         subprocess.run([node, str(npm), 'run', 'build'], cwd=ROOT / 'web', check=True)
         if not no_shortcut:

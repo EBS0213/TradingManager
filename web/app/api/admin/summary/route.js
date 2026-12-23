@@ -36,7 +36,7 @@ export async function GET() {
 
   const s = await sql`SELECT value FROM screener_settings WHERE key = 'costs'`
   const saved = s[0]?.value
-  const costs = Array.isArray(saved?.items) ? saved.items : (u.local ? [] : DEFAULT_COSTS)
+  const costs = Array.isArray(saved?.items) ? saved.items : DEFAULT_COSTS
   const rate = Number(saved?.rate) > 0 ? Number(saved.rate) : 1400
 
   const now = Date.now()

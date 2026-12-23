@@ -14,11 +14,8 @@
 //  본문 대신 **첨부까지 다 보이는 제출 목록 페이지**로 연결합니다.
 // ============================================================
 
-const UA = () => {
-  const value = process.env.SEC_UA
-  if (!value || !value.includes('@')) throw new Error('SEC_UA에 본인 이름과 이메일을 설정하세요.')
-  return value
-}
+const UA = () => process.env.SEC_UA
+  || 'TradingManager tradingmanagerkr@gmail.com'
 
 export const TICKMAP_KEY = 'sec_tickmap'
 export const TICKMAP_VER = 1

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Asset, Point } from "./data";
 import { asOf, change, direction, number, valid } from "./data";
 import { calculateVolatilityMetrics } from "../bloomberg/lib/volatility";
+import { useRestoredView, useSavedView } from "../app/HistoryView";
 import TradingScore from "./TradingScore";
 import StockPriceChart from "./StockPriceChart";
 import styles from "./EquityResearch.module.css";
@@ -18,10 +19,37 @@ type UniverseItem = {
   symbol: string; name: string; price: number | null; open: number | null; high: number | null; low: number | null;
   volume: number | null; marketCap?: number | null; turnover?: number | null; changePercent: number | null; previousClose: number | null;
   asOf: string | null; currency: string; sector?: string; status?: string;
+  industry?: string; score?: number | null; rs?: number | null; passed?: boolean;
 };
+type LiveQuote = { symbol: string; price: number; change: number; changePercent: number; previousClose: number | null; open: number | null; high: number | null; low: number | null; volume: number | null; asOf: string; marketStatus: string | null; delayMinutes: number | null; extended: { session: string; open: boolean; price: number; change: number | null; changePercent: number | null; asOf: string } | null };
+const EMPTY_LIVE: Record<string, LiveQuote> = {};
+// 네이버 시세 한 응답에서 가격·등락·전일 종가·거래량·체결 시각을 함께 바꾼다(옛 값이 섞이지 않게).
+function withLive<T extends { price: number | null; changePercent: number | null; asOf: string | null }>(row: T, live?: LiveQuote): T {
+  if (!live) return row;
+  const next = { ...row, price: live.price, changePercent: live.changePercent, asOf: live.asOf, previousClose: live.previousClose, change: live.change, status: live.marketStatus === "OPEN" ? "live" : "closed" } as Record<string, unknown>;
+  if (live.open !== null) next.open = live.open;
+  if (live.high !== null) next.high = live.high;
+  if (live.low !== null) next.low = live.low;
+  if (live.volume !== null) next.volume = live.volume;
+  const oldPrice = row.price;
+  if (live.volume !== null && "turnover" in next) next.turnover = live.price * live.volume;
+  if (typeof next.marketCap === "number" && valid(oldPrice) && oldPrice > 0) next.marketCap = next.marketCap * live.price / oldPrice;
+  const history = next.history as Candle[] | undefined;
+  if (Array.isArray(history) && history.length) {
+    const day = live.asOf.slice(0, 10), last = history[history.length - 1];
+    const bar: Candle = { time: day, value: live.price, open: live.open ?? live.price, high: live.high ?? live.price, low: live.low ?? live.price, volume: live.volume ?? null, isComplete: live.marketStatus !== "OPEN" };
+    if (last.time === day) next.history = [...history.slice(0, -1), { ...last, ...bar }];
+    else if (last.time < day) next.history = [...history, bar];
+  }
+  return next as T;
+}
+function liveText(live: LiveQuote) {
+  if (live.marketStatus === "OPEN") return live.delayMinutes ? `${live.delayMinutes}분 지연 시세 · 네이버` : "실시간 시세 · 네이버";
+  return "장 마감 · 마지막 체결가 · 네이버";
+}
 type UniverseResponse = {
   items: UniverseItem[]; total: number; matched: number; page: number; pageSize: number;
-  source?: Source | string; note?: string; status: string; totalEtfs?:number;
+  source?: Source | string; note?: string; status: string; totalEtfs?:number; industry?: string; industryKnown?: boolean; passed?: number; stamp?: string | null;
   sectorGroups?:{id:string;label:string;count:number}[];
 };
 type Quarter = { period: string; revenue: number | null; eps: number | null; revenueGrowthPercent: number | null; epsGrowthPercent: number | null };
@@ -40,14 +68,14 @@ type EquityItem = Omit<Asset, "history"> & {
   consensus?:{mean?:number|null;high?:number|null;low?:number|null;count?:number|null;asOf?:string;retrievedAt?:string;source?:Source};
   yahooStatus?:string;
   trailingFinancials?:{currency:string|null;revenue:number|null;netIncome:number|null;eps:number|null;ebitda:number|null;financialAsOf:string|null;source:Source;retrievedAt:string};
-  etf?:{issuer?:string|null;nav?:number|null;totalAssets?:number|null;expenseRatioPercent?:number|null;underlyingIndex?:string|null;return1mPercent?:number|null;return3mPercent?:number|null;return1yPercent?:number|null}|null;
+  etf?:{issuer?:string|null;nav?:number|null;totalAssets?:number|null;expenseRatioPercent?:number|null;underlyingIndex?:string|null;category?:string|null;holdings?:{symbol:string;name:string;weightPercent:number}[];holdingsUnavailable?:string|null;holdingsStatus?:string|null;holdingsAsOf?:string|null;source?:unknown;positions?:{cash?:number|null;stock?:number|null;bond?:number|null;other?:number|null};leverage?:{multiple:number;direction:string;label:string;underlying?:string|null;text:string}|null;return1mPercent?:number|null;return3mPercent?:number|null;return1yPercent?:number|null}|null;
 };
 type DetailResponse = { item: EquityItem | null; errors?: string[]; note?: string; status?: string };
 type StockNews = { title: string; url: string; source: string; day?: string; time?: string };
 type NewsResponse = { ok: boolean; items: StockNews[]; source?: string };
 type Tab = "overview" | "financials" | "technicals" | "news" | "trading";
 type Metric = { label: string; value: ReactNode; note?: string; tone?: string };
-type Props = { assetClass?: "all" | "etf"; sectorMode?:boolean; initialSearch?: string; onNavigate: (page: string) => void };
+type Props = { assetClass?: "all" | "etf"; sectorMode?:boolean; initialSearch?: string; peerSymbol?: string; onNavigate: (page: string) => void };
 const EMPTY_CANDLES: Candle[] = [];
 const EMPTY_ITEMS: UniverseItem[] = [];
 const EMPTY_QUARTERS: Quarter[] = [];
@@ -65,12 +93,21 @@ async function readApi<T>(url: string, signal: AbortSignal): Promise<T> {
 }
 
 function sourceName(source?: Source | string) { return typeof source === "string" ? source : source?.name || "공급원 미확인"; }
-function description(value?:string) { return value?.replace(/<br\s*\/?\s*>/gi,"\n").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/[ \t]{2,}/g," ").trim() || "등록된 기업 설명이 없습니다."; }
+function description(value?:string,fallback="등록된 기업 설명이 없습니다.") { return value?.replace(/<br\s*\/?\s*>/gi,"\n").replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").replace(/[ \t]{2,}/g," ").trim() || fallback; }
 function unitValue(value: unknown, unit: string, compact = false) { return valid(value) ? `${number(value, compact)} ${unit}` : "—"; }
 function percent(value: unknown) { return valid(value) ? `${number(value)}%` : "—"; }
 function statusText(status?: string) { return status === "stale" ? "이전 관측 자료" : status === "unavailable" ? "자료 미제공" : "관측 시세 · 지연 자료"; }
 function average(values: number[], count: number) { return values.length >= count ? values.slice(-count).reduce((sum, value) => sum + value, 0) / count : null; }
 function observedReturn(values: number[], count: number) { return values.length > count && values[values.length - count - 1] > 0 ? (values[values.length - 1] / values[values.length - count - 1] - 1) * 100 : null; }
+
+function EtfHoldings({ etf }: { etf?: EquityItem["etf"] }) {
+  if (!etf) return null;
+  const rows = etf.holdings || [];
+  if (rows.length) return <table className={styles.etfHoldings}><caption>상위 편입 종목 (최대 10개){etf.holdingsAsOf?` · 기준일 ${etf.holdingsAsOf}`:""}</caption><thead><tr><th scope="col">종목</th><th scope="col">이름</th><th scope="col">비중</th></tr></thead><tbody>{rows.map(h => <tr key={h.symbol}><td>{h.symbol}</td><td>{h.name}</td><td>{number(h.weightPercent)}%</td></tr>)}</tbody></table>;
+  if (etf.holdingsUnavailable) return <p className={styles.panelNote}>{etf.holdingsUnavailable}</p>;
+  const p = etf.positions;
+  return <p className={styles.panelNote}>개별 편입 종목이 공시되지 않았습니다. 스왑·선물 같은 파생상품으로 운용하는 상품은 이렇게 표시됩니다.{p && valid(p.other) ? ` 자산 구성: 현금 ${number(p.cash ?? 0)}% · 주식 ${number(p.stock ?? 0)}% · 채권 ${number(p.bond ?? 0)}% · 기타(파생 등) ${number(p.other)}%` : ""}</p>;
+}
 
 function Panel({ title, code, children, className = "" }: { title: string; code?: string; children: ReactNode; className?: string }) {
   return <section className={`${styles.panel} ${className}`}><div className={styles.panelHead}><h2>{title}</h2>{code ? <span>{code}</span> : null}</div>{children}</section>;
@@ -147,7 +184,7 @@ function RangePanel({ item, candles }: { item: EquityItem; candles: Candle[] }) 
   const high = has52 ? fundamentals!.high52! : highs.length ? Math.max(...highs) : null;
   const position = valid(low) && valid(high) && high > low && valid(item.price) ? Math.max(0, Math.min(100, (item.price - low) / (high - low) * 100)) : null;
   return <Panel title="가격 범위" code={has52 ? "52 WEEK RANGE" : "OBSERVED RANGE"}>
-    <Metrics rows={[{ label: "52주 최고", value: unitValue(fundamentals?.high52, item.currency) }, { label: "52주 최저", value: unitValue(fundamentals?.low52, item.currency) }]} />
+    <Metrics rows={[{ label: has52 ? "52주 최고" : "관측 최고", value: unitValue(has52 ? fundamentals?.high52 : high, item.currency) }, { label: has52 ? "52주 최저" : "관측 최저", value: unitValue(has52 ? fundamentals?.low52 : low, item.currency) }]} />
     {valid(low) && valid(high) ? <div className={styles.range}><div className={styles.rangeLabels}><span>{number(low)}</span><span>{number(high)}</span></div><div className={styles.rangeTrack}>{position !== null ? <i style={{ left: `${position}%` }} /> : null}</div></div> : <p className={styles.panelNote}>가격 범위 자료가 없습니다.</p>}
     
   </Panel>;
@@ -216,40 +253,66 @@ function CompanyNews({ symbol, name }: { symbol: string; name: string }) {
   </Panel>;
 }
 
-export default function EquityResearch({ initialSearch = "", assetClass = "all", sectorMode = false, onNavigate }: Props) {
-  const [market, setMarket] = useState<"US" | "KR">(sectorMode || /^[0-9][0-9A-Z]{5}$|[가-힣]/.test(initialSearch) ? "KR" : "US");
+function PeerTable({ items, market, known, selected, onChoose }: { items: UniverseItem[]; market: "KR" | "US"; known: boolean; selected: string; onChoose: (symbol: string) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  // 누른 종목이 목록 아래쪽에 있어도 바로 보이게 한다(바깥 화면은 움직이지 않는다).
+  useEffect(() => { const view = box.current, row = view?.querySelector<HTMLElement>('tr[aria-current="true"]'); if (view && row && (row.offsetTop + row.offsetHeight > view.scrollTop + view.clientHeight || row.offsetTop < view.scrollTop + 30)) view.scrollTop = row.offsetTop - view.clientHeight / 2; }, [selected, items.length]);
+  return <div className={`${styles.universeTable} ${styles.peerTable}`} ref={box}><table><caption className={styles.srOnly}>같은 업종 종목 목록. 8조건 통과 종목이 먼저, 그 안에서 점수순입니다.</caption><thead><tr><th scope="col">종목 · 기업명</th><th scope="col">업종</th><th scope="col">점수</th><th scope="col">RS</th><th scope="col">현재가</th><th scope="col">등락률</th><th scope="col">거래대금({market === "KR" ? "KRW" : "USD"})</th></tr></thead><tbody>{items.map((row, index) => <Fragment key={row.symbol}>
+    {known && (index === 0 || items[index - 1].passed !== row.passed) ? <tr className={styles.peerGroup}><th scope="colgroup" colSpan={7}>{row.passed ? "8조건 통과" : "8조건 미통과"}</th></tr> : null}
+    <tr onClick={() => onChoose(row.symbol)} aria-current={row.symbol === selected ? "true" : undefined} className={row.symbol === selected ? styles.selected : undefined}><th scope="row"><button type="button" onClick={event => { event.stopPropagation(); onChoose(row.symbol); }} aria-pressed={row.symbol === selected}>{row.symbol}</button><button type="button" className={styles.companyButton} title={row.name} onClick={event => { event.stopPropagation(); onChoose(row.symbol); }}>{row.name}</button></th><td>{row.industry || "—"}</td><td>{number(row.score)}</td><td>{number(row.rs)}</td><td>{number(row.price)}</td><td className={direction(row.changePercent)}>{change(row.changePercent)}</td><td>{number(row.turnover, true)}</td></tr>
+  </Fragment>)}</tbody></table>{known ? null : <p className={styles.panelNote}>이 종목은 아직 업종이 분류되지 않아 같은 업종 종목을 보여드릴 수 없습니다.</p>}</div>;
+}
+
+export default function EquityResearch({ initialSearch = "", peerSymbol = "", assetClass = "all", sectorMode = false, onNavigate }: Props) {
+  const restored = useRestoredView<{ market: "US" | "KR"; sector: string; search: string; page: number; sort: string; symbol: string; tab: Tab; showList: boolean; anchor: string; peersOn: boolean; peerPage: number; held: string }>("equities");
+  const [market, setMarket] = useState<"US" | "KR">(restored?.market ?? (sectorMode || /^[0-9][0-9A-Z]{5}$|[가-힣]/.test(peerSymbol || initialSearch) ? "KR" : "US"));
   const marketName = market === "KR" ? "한국" : "미국";
-  const [sector, setSector] = useState("all");
-  const [input, setInput] = useState(initialSearch);
-  const [search, setSearch] = useState(initialSearch);
-  const [page, setPage] = useState(1);
-  const [sort, setSort] = useState("volume");
-  const [symbol, setSymbol] = useState("");
-  const [showList, setShowList] = useState(true);
-  const [tab, setTab] = useState<Tab>("overview");
+  const [sector, setSector] = useState(restored?.sector ?? "all");
+  const [input, setInput] = useState(restored?.search ?? initialSearch);
+  const [search, setSearch] = useState(restored?.search ?? initialSearch);
+  const [page, setPage] = useState(restored?.page ?? 1);
+  const [sort, setSort] = useState(restored?.sort ?? "marketCap");
+  const [symbol, setSymbol] = useState(restored?.symbol ?? peerSymbol);
+  // 스크리너에서 누른 종목(anchor)이 있으면 오른쪽 목록을 같은 업종으로 연다. held: 전체 목록으로 바꿔도 왼쪽에 그대로 둘 종목
+  const [anchor, setAnchor] = useState(restored?.anchor ?? peerSymbol);
+  const [peersOn, setPeersOn] = useState(restored?.peersOn ?? Boolean(peerSymbol));
+  const [peerPage, setPeerPage] = useState(restored?.peerPage ?? 0);
+  const [held, setHeld] = useState(restored?.held ?? "");
+  const [showList, setShowList] = useState(restored?.showList ?? true);
+  const [tab, setTab] = useState<Tab>(restored?.tab ?? "overview");
+  const step = useSavedView("equities", { market, sector, search, page, sort, symbol, tab, showList, anchor, peersOn, peerPage, held });
   const [favorites, setFavorites] = useState<string[]>([]);
   const [actionNotice, setActionNotice] = useState("");
   useEffect(() => { try { const saved = JSON.parse(localStorage.getItem("tm26_fincept_watchlist") || "[]"); if (Array.isArray(saved)) setFavorites(saved.filter((value): value is string => typeof value === "string")); } catch { setActionNotice("관심 목록을 읽지 못했습니다. 브라우저 저장 설정을 확인하세요."); } }, []);
   const listId = useId();
   const tabId = useId();
-  useEffect(() => { const timer = setTimeout(() => { setSearch(input.trim()); setPage(1); }, 300); return () => clearTimeout(timer); }, [input]);
-  const universe = useQuery({ queryKey: ["fincept", "equities", "universe", market, assetClass, sectorMode ? sector : null, search, page, sort], queryFn: async ({ signal }) => {
-    const params = new URLSearchParams({ q: search, page: String(page), pageSize: "50", sort, market, kind: assetClass });
+  useEffect(() => { const timer = setTimeout(() => { if (input.trim() === search) return; setSearch(input.trim()); setPage(1); }, 300); return () => clearTimeout(timer); }, [input, search]);
+  const universe = useQuery({ queryKey: ["fincept", "equities", "universe", market, assetClass, sectorMode ? sector : null, ...(peersOn ? ["peers", anchor, peerPage] : [search, page, sort])], queryFn: async ({ signal }) => {
+    const params = peersOn ? new URLSearchParams({ peers: anchor, market, pageSize: "50", ...(peerPage ? { page: String(peerPage) } : {}) }) : new URLSearchParams({ q: search, page: String(page), pageSize: "50", sort, market, kind: assetClass });
     if (sectorMode) params.set("sector", sector);
     const data = await readApi<UniverseResponse>(`/api/terminal/equities?${params}`, signal);
     if (!Array.isArray(data.items)) throw new Error("종목 목록 응답을 확인할 수 없습니다.");
     return data;
   }, staleTime: 300_000, retry: 1, refetchOnWindowFocus: false });
-  const items = universe.data?.items ?? EMPTY_ITEMS;
+  const rawItems = universe.data?.items ?? EMPTY_ITEMS;
+  const keepSymbol = peersOn || (Boolean(held) && held === symbol && !search);
+  const selectedSymbol = keepSymbol ? symbol : (rawItems.find(item => item.symbol === symbol) ?? rawItems[0])?.symbol || "";
+  const liveSymbols = useMemo(() => market === "US" ? [...new Set([...rawItems.map(row => row.symbol), selectedSymbol].filter(Boolean))].slice(0, 60) : [], [market, rawItems, selectedSymbol]);
+  const live = useQuery({ queryKey: ["fincept", "equities", "live", liveSymbols.join(",")], enabled: liveSymbols.length > 0, retry: 0, staleTime: 10_000, refetchInterval: 15_000, refetchOnWindowFocus: false, queryFn: async ({ signal }) => readApi<{ items: Record<string, LiveQuote>; status: string }>(`/api/terminal/equities/live?${new URLSearchParams({ symbols: liveSymbols.join(",") })}`, signal) });
+  const liveMap = live.data?.items ?? EMPTY_LIVE;
+  const items = useMemo(() => rawItems.map(row => withLive(row, liveMap[row.symbol])), [rawItems, liveMap]);
   const sectorLabel = (id?:string) => universe.data?.sectorGroups?.find(group => group.id === id)?.label || id || "—";
-  const selectedRow = items.find(item => item.symbol === symbol) ?? items[0];
-  const selectedSymbol = selectedRow?.symbol || "";
+  const selectedRow: UniverseItem | undefined = items.find(item => item.symbol === selectedSymbol);
+  const liveRows = items.filter(row => row.status === "live" || row.status === "closed");
+  const stamp = market === "US" ? liveRows.map(row => row.asOf || "").filter(Boolean).sort().at(-1) || null : null;
+  const staleCount = market === "US" && liveRows.length ? items.length - liveRows.length : 0;
   const detail = useQuery({ queryKey: ["fincept", "equities", "detail", market, selectedSymbol], enabled: Boolean(selectedSymbol), queryFn: async ({ signal }) => {
     const data = await readApi<DetailResponse>(`/api/terminal/equities?${new URLSearchParams({ symbol: selectedSymbol, market })}`, signal);
     if (data.item && data.item.symbol !== selectedSymbol) throw new Error("선택 종목과 응답 종목이 일치하지 않습니다.");
     return data;
   }, staleTime: 300_000, retry: 1, refetchOnWindowFocus: false });
-  const item = detail.data?.item;
+  const rawItem = detail.data?.item;
+  const item = useMemo(() => rawItem && liveMap[rawItem.symbol] ? withLive(rawItem as unknown as Parameters<typeof withLive>[0], liveMap[rawItem.symbol]) as unknown as typeof rawItem : rawItem, [rawItem, liveMap]);
   const fundamentals = item?.fundamentals;
   const candles = useMemo(() => {
     const unique = new Map<string, Candle>();
@@ -259,12 +322,18 @@ export default function EquityResearch({ initialSearch = "", assetClass = "all",
   const completedVolumes = candles.filter(point => point.isComplete !== false).slice(-20).flatMap(point => valid(point.volume) && point.volume >= 0 ? [point.volume] : []);
   const hasFinancials = Boolean(fundamentals && ([fundamentals.eps, fundamentals.revenue, fundamentals.epsGrowthPercent, fundamentals.revenueGrowthPercent].some(valid) || fundamentals.quarters?.length));
   const shownTab = tab === "financials" && !hasFinancials ? "overview" : tab;
+  const livePick = liveMap[selectedSymbol];
   const quote = item ?? selectedRow;
+  const arrived = useRef(false);
+  useEffect(() => { if ((initialSearch || peerSymbol) && item && !arrived.current) { arrived.current = true; document.querySelector('[aria-label="선택 종목 시세"]')?.scrollIntoView({ block: "start" }); } }, [initialSearch, peerSymbol, item]);
+  const quoteChange = livePick ? livePick.change : item && valid(item.change) ? item.change : null;
   const currency = quote?.currency || "USD";
   const pages = Math.max(1, Math.ceil((universe.data?.matched || 0) / (universe.data?.pageSize || 50)));
   const displayedPage = universe.data?.page || page;
   const tabs: [Tab, string][] = [["overview", "개요"], ...(hasFinancials ? [["financials", "재무"] as [Tab, string]] : []), ["technicals", "기술"], ["news", "뉴스"], ...(item?.kind !== "etf" ? [["trading", "트레이딩"] as [Tab, string]] : [])];
-  const choose = (nextSymbol: string) => { setSymbol(nextSymbol); setTab("overview"); };
+  const choose = (nextSymbol: string) => { if (nextSymbol !== selectedSymbol) step(); setSymbol(nextSymbol); setHeld(""); setTab("overview"); };
+  const showPeers = (on: boolean) => { if (on === peersOn) return; step(); setPeersOn(on); if (on) { setInput(""); setSearch(""); setPeerPage(0); setSymbol(anchor); setHeld(""); if (symbol !== anchor) setTab("overview"); } else { setPage(1); setHeld(symbol); } };
+  const goPage = (next: number) => peersOn ? setPeerPage(next) : setPage(next);
   const refresh = () => { void universe.refetch(); if (selectedSymbol) void detail.refetch(); };
   const toggleFavorite = () => {
     if (!selectedSymbol) return;
@@ -286,29 +355,33 @@ export default function EquityResearch({ initialSearch = "", assetClass = "all",
     setActionNotice(`현재 페이지 ${items.length}개 종목의 CSV를 내보냈습니다.`);
   };
 
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const fitBody = () => { const node = bodyRef.current; if (!node) return; const top = node.getBoundingClientRect().top + window.scrollY; node.style.height = window.innerWidth >= 1151 ? `${Math.max(480, Math.floor(window.innerHeight - top - 36))}px` : ""; };
+    fitBody(); const timer = window.setTimeout(fitBody, 500); window.addEventListener("resize", fitBody); return () => { window.clearTimeout(timer); window.removeEventListener("resize", fitBody); };
+  });
   return <div className={styles.root}>
-    <header className={styles.heading}><div><h1>{sectorMode ? "섹터 ETF" : assetClass === "etf" ? "ETF 모니터" : "주식 모니터"}</h1><span>{sectorMode ? "KR · US INDUSTRIES" : assetClass === "etf" ? "ETF MONITOR" : "EQUITY MONITOR"}</span></div><button type="button" onClick={refresh} disabled={universe.isFetching || detail.isFetching}>{universe.isFetching || detail.isFetching ? "조회 중…" : "자료 새로고침"}</button></header>
+    <h1 className={styles.srOnly}>{sectorMode ? "섹터 ETF" : assetClass === "etf" ? "ETF 모니터" : "주식 모니터"}</h1>
     <div className={styles.searchbar}>
-      <label>시장<select aria-label="조회 시장" value={market} onChange={event => { setMarket(event.target.value as "US" | "KR"); setInput(""); setSearch(""); setPage(1); setSymbol(""); setTab("overview"); setShowList(true); }}><option value="US">미국 · USD</option><option value="KR">한국 · KRW</option></select></label>
+      <label>시장<select aria-label="조회 시장" value={market} onChange={event => { setMarket(event.target.value as "US" | "KR"); setInput(""); setSearch(""); setPage(1); setSymbol(""); setAnchor(""); setPeersOn(false); setHeld(""); setTab("overview"); setShowList(true); }}><option value="US">미국 · USD</option><option value="KR">한국 · KRW</option></select></label>
       {sectorMode ? <label>산업<select aria-label="산업 분류" value={sector} onChange={event => { setSector(event.target.value); setPage(1); setSymbol(""); setTab("overview"); setShowList(true); }}><option value="all">전체 산업 ({number(universe.data?.total)})</option>{universe.data?.sectorGroups?.map(group => <option key={group.id} value={group.id}>{group.label} ({number(group.count)})</option>)}</select></label> : null}
-      <label>종목 검색<input type="search" value={input} onChange={event => { setInput(event.target.value); setShowList(true); }} maxLength={80} placeholder={`${marketName} 종목 코드 · ${assetClass === "etf" ? "ETF명" : "기업명"}`} /></label>
-      <label>정렬<select value={sort} onChange={event => { setSort(event.target.value); setPage(1); setShowList(true); }}><option value="volume">거래량 순</option><option value="marketCap">시가총액 순</option><option value="turnover">거래대금 순</option><option value="symbol">종목코드 순</option><option value="up">상승률 순</option><option value="down">하락률 순</option></select></label>
+      <label>종목 검색<input type="search" value={input} onChange={event => { setInput(event.target.value); setPeersOn(false); setHeld(symbol); setShowList(true); }} maxLength={80} placeholder={`${marketName} 종목 코드 · ${assetClass === "etf" ? "ETF명" : "기업명"}`} /></label>
+      <label>정렬<select value={peersOn ? "score" : sort} disabled={peersOn} title={peersOn ? "같은 업종 목록은 점수순으로 보여줍니다" : undefined} onChange={event => { setSort(event.target.value); setPage(1); setShowList(true); }}>{peersOn ? <option value="score">점수 순</option> : null}<option value="volume">거래량 순</option><option value="marketCap">시가총액 순</option><option value="turnover">거래대금 순</option><option value="symbol">종목코드 순</option><option value="up">상승률 순</option><option value="down">하락률 순</option></select></label>
+      {initialSearch || peerSymbol ? <a href="/#trading/dash" className={styles.backLink}>← 스크리너로 돌아가기</a> : null}
       <button type="button" aria-expanded={showList} aria-controls={listId} onClick={() => setShowList(value => !value)}>종목 목록 {showList ? "접기" : "열기"}</button>
       <button type="button" onClick={exportPage} disabled={!items.length}>현재 페이지 CSV</button>
       <button type="button" onClick={toggleFavorite} disabled={!selectedSymbol} aria-pressed={favorites.includes(selectedSymbol)} aria-label={`${selectedSymbol || "선택 종목"} 관심 ${favorites.includes(selectedSymbol) ? "해제" : "저장"}`}>{favorites.includes(selectedSymbol) ? "★ 관심 해제" : "☆ 관심 저장"}</button>
-      <span>{universe.data ? `${number(universe.data.total)}개 ${sectorMode ? "산업 ETF" : "관측 종목"} · 검색 ${number(universe.data.matched)}개` : `${marketName} 종목 조회`}</span>
+      <button type="button" onClick={refresh} disabled={universe.isFetching || detail.isFetching}>{universe.isFetching || detail.isFetching ? "조회 중…" : "자료 새로고침"}</button>
+      <span>{peersOn ? `스크리너에서 선택 · ${anchor}` : universe.data ? `${number(universe.data.total)}개 ${sectorMode ? "산업 ETF" : "관측 종목"} · 검색 ${number(universe.data.matched)}개` : `${marketName} 종목 조회`}</span>
     </div>
     
     {universe.isError ? <Retry text={universe.error.message} onRetry={() => { void universe.refetch(); }} fetching={universe.isFetching} /> : null}
-    <section className={styles.universe} id={listId} hidden={!showList} aria-label={`${marketName} 종목 검색 결과`}>
-      <div className={styles.universeHead}><span>{marketName} {sectorMode ? "산업별 ETF" : assetClass === "etf" ? "전체 ETF" : "전체 주식 · ETF 포함"}</span></div>
-      {universe.isPending ? <div className={styles.empty} role="status">종목 목록을 불러오는 중…</div> : items.length ? <div className={styles.universeTable}><table><caption className={styles.srOnly}>{marketName} 종목 검색 결과. 기업명이나 행을 누르면 목록 아래에 종목 정보를 표시합니다.</caption><thead><tr><th scope="col">종목</th><th scope="col">{assetClass === "etf" ? "ETF명" : "기업명"}</th>{sectorMode ? <th scope="col">산업</th> : null}<th scope="col">관측 시세</th><th scope="col">등락률</th><th scope="col">거래량</th><th scope="col">시가총액</th><th scope="col">거래대금{market === "US" ? " (추정)" : ""}</th><th scope="col">기준</th></tr></thead><tbody>{items.map(row => <tr key={row.symbol} onClick={() => choose(row.symbol)} className={row.symbol === selectedSymbol ? styles.selected : undefined}><th scope="row"><button type="button" onClick={event => { event.stopPropagation(); choose(row.symbol); }} aria-pressed={row.symbol === selectedSymbol}>{row.symbol}</button></th><td><button type="button" className={styles.companyButton} onClick={event => { event.stopPropagation(); choose(row.symbol); }} aria-pressed={row.symbol === selectedSymbol}>{row.name || "이름 미제공"}</button></td>{sectorMode ? <td>{sectorLabel(row.sector)}</td> : null}<td>{unitValue(row.price, row.currency || "USD")}</td><td className={direction(row.changePercent)}>{change(row.changePercent)}</td><td>{number(row.volume)}</td><td>{unitValue(row.marketCap, row.currency, true)}</td><td>{unitValue(row.turnover, row.currency, true)}</td><td>{asOf(row.asOf)}</td></tr>)}</tbody></table></div> : !universe.isError ? <div className={styles.empty}>{search ? "검색 조건에 맞는 관측 종목이 없습니다." : "현재 제공된 종목 목록이 없습니다."}<button type="button" onClick={() => { setInput(""); setSearch(""); setPage(1); }}>검색 초기화</button></div> : null}
-      <div className={styles.pagination}><button type="button" disabled={displayedPage <= 1 || universe.isFetching} onClick={() => setPage(Math.max(1, displayedPage - 1))}>이전</button><span>{displayedPage} / {pages} 페이지 · 페이지당 50개</span><button type="button" disabled={displayedPage >= pages || universe.isFetching} onClick={() => setPage(displayedPage + 1)}>다음</button></div>
-      
-    </section>
-    {sort === "marketCap" && market === "US" ? <p className={styles.notice}>시가총액은 저장된 스크리닝 자료 기준이며, 미제공 종목은 마지막에 표시합니다.</p> : null}
-    {sort === "turnover" && market === "US" ? <p className={styles.notice}>미국 거래대금은 일별 종가 × 거래량으로 계산한 추정치입니다.</p> : null}
-    {quote ? <section className={styles.quote} aria-label="선택 종목 시세"><div className={styles.companyTitle}><span>{selectedSymbol}</span><h2>{item?.name || quote.name || selectedSymbol}</h2><small>{item?.profile?.exchange || item?.exchange || `${marketName} 시장`}{selectedRow?.sector ? ` · ${sectorMode ? "이름 기준 " : ""}${sectorLabel(selectedRow.sector)}` : ""}</small></div><div className={styles.quotePrice}><strong>{number(quote.price)} <small>{currency}</small></strong><span className={direction(quote.changePercent)}>{change(quote.changePercent)}{item && valid(item.change) ? ` (${item.change > 0 ? "+" : ""}${number(item.change)} ${currency})` : ""}</span></div><div className={styles.quoteStatus}><span>{statusText(item?.status || universe.data?.status)}</span><time>{asOf(quote.asOf)}</time></div></section> : <div className={styles.empty}>{universe.isPending ? `${marketName} 종목 정보를 확인하고 있습니다…` : "종목 목록에서 분석할 종목을 선택하세요."}</div>}
+
+    {!peersOn && sort === "marketCap" && market === "US" ? <p className={styles.notice}>시가총액은 저장된 스크리닝 자료 기준이며, 비어 있는 종목은 주가×상장주식수로 추정해 채웠고 값이 없는 종목은 마지막에 표시합니다.</p> : null}
+    {!peersOn && sort === "turnover" && market === "US" ? <p className={styles.notice}>미국 거래대금은 일별 종가 × 거래량으로 계산한 추정치입니다.</p> : null}
+    {quote ? <section className={styles.quote} aria-label="선택 종목 시세"><div className={styles.companyTitle}><span>{selectedSymbol}</span><h2>{item?.name || quote.name || selectedSymbol}</h2><small>{item?.profile?.exchange || item?.exchange || `${marketName} 시장`}{selectedRow?.sector ? ` · ${sectorMode ? "이름 기준 " : ""}${sectorLabel(selectedRow.sector)}` : ""}</small></div><div className={styles.quotePrice}><strong>{number(quote.price)} <small>{currency}</small></strong><span className={direction(quote.changePercent)}>{change(quote.changePercent)}{quoteChange !== null && valid(quoteChange) ? ` (${quoteChange > 0 ? "+" : ""}${number(quoteChange)} ${currency})` : ""}</span></div><div className={styles.quoteStatus}><span>{livePick ? liveText(livePick) : statusText(item?.status || universe.data?.status)}</span><time>{livePick ? "체결 " : ""}{asOf(quote.asOf)}</time>{livePick?.extended ? <span>{livePick.extended.session === "pre" ? "프리마켓" : livePick.extended.session === "after" ? "애프터마켓" : "시간외"} {number(livePick.extended.price)} {currency}{livePick.extended.changePercent !== null ? ` (${change(livePick.extended.changePercent)})` : ""} · {asOf(livePick.extended.asOf)}</span> : null}</div><button type="button" className={styles.quoteWatch} onClick={toggleFavorite} disabled={!selectedSymbol} aria-pressed={favorites.includes(selectedSymbol)} title="관심 종목 추가/해제">{favorites.includes(selectedSymbol) ? "★ 관심" : "☆ 관심"}</button></section> : <div className={styles.empty}>{universe.isPending ? `${marketName} 종목 정보를 확인하고 있습니다…` : "종목 목록에서 분석할 종목을 선택하세요."}</div>}
+    <div className={styles.body} ref={bodyRef}>
+      <div className={styles.mainCol}>
     {detail.isError ? <Retry text={detail.error.message} onRetry={() => { void detail.refetch(); }} fetching={detail.isFetching} /> : null}
     {detail.data?.errors?.length ? <div className={styles.notice} role="status">{detail.data.errors.join(" · ")}</div> : null}
     {item ? <>
@@ -320,7 +393,7 @@ export default function EquityResearch({ initialSearch = "", assetClass = "all",
         setTab(tabs[next][0]); document.getElementById(`${tabId}-${tabs[next][0]}`)?.focus();
       }}>{label}</button>)}</div>
       <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${shownTab}`}>
-        {shownTab === "financials" ? <Financials item={item} /> : shownTab === "technicals" ? <Technicals item={item} candles={candles} market={market} /> : shownTab === "news" ? <CompanyNews key={selectedSymbol} symbol={selectedSymbol} name={item.name || selectedRow.name} /> : shownTab === "trading" && item.kind !== "etf" ? <TradingScore symbol={selectedSymbol} market={market} /> : <div className={styles.overview}>
+        {shownTab === "financials" ? <Financials item={item} /> : shownTab === "technicals" ? <Technicals item={item} candles={candles} market={market} /> : shownTab === "news" ? <CompanyNews key={selectedSymbol} symbol={selectedSymbol} name={item.name || selectedRow?.name || selectedSymbol} /> : shownTab === "trading" && item.kind !== "etf" ? <div style={{display:"grid",gridTemplateRows:"auto minmax(0,1fr)",gap:4,minHeight:0,height:"100%"}}><TradingScore symbol={selectedSymbol} market={market} /><Panel title="가격·거래량 · 피벗/이전 피벗" code={`${currency} · DAILY`}><div style={{height:420}}><StockPriceChart key={`tr-${item.symbol}`} tradingLevels high52={fundamentals?.high52} points={candles} currency={currency} symbol={item.symbol} market={market} historyStatus={item.historyStatus} /></div></Panel></div> : <div className={styles.overview}>
           <div className={styles.leftColumn}>
             <Panel title="최근 거래" code="TRADING"><Metrics rows={[
               { label: "관측 시세", value: unitValue(item.price, currency) }, { label: "전일 종가", value: unitValue(item.previousClose, currency) },
@@ -333,30 +406,41 @@ export default function EquityResearch({ initialSearch = "", assetClass = "all",
             {item.kind !== "etf" ? <Panel title="주식 정보" code="SHARE STATISTICS"><Metrics rows={[
               { label: "발행주식수", value: unitValue(item.profile?.sharesOutstanding, "주", true) }, { label: "유동주식수", value: unitValue(item.profile?.floatShares,"주",true) }, { label: "거래소", value: item.profile?.exchange || item.exchange || "—" }, { label: "가격 단위", value: currency },
             ]} /></Panel> : null}
-          </div>
-          <div className={styles.centerColumn}>
-            <Panel title="가격·거래량" code={`${currency} · DAILY OHLC`}><PriceHistory key={item.symbol} candles={candles} currency={currency} symbol={item.symbol} historyStatus={item.historyStatus} /></Panel>
-            {item.kind !== "etf" ? <Panel title="최근 실적" code="FINANCIAL SNAPSHOT"><div className={styles.snapshot}><div><span>매출</span><strong>{unitValue(fundamentals?.revenue, fundamentals?.revenueUnit || item.currency, true)}</strong><small>전년 대비 <b className={direction(fundamentals?.revenueGrowthPercent)}>{percent(fundamentals?.revenueGrowthPercent)}</b></small></div><div><span>EPS</span><strong>{unitValue(fundamentals?.eps, `${item.currency}/주`)}</strong></div><div><span>실적 기준</span><strong className={styles.snapshotDate}>{fundamentals?.financialPeriod?.replace(/\s*(?:미국|한국) 스크리닝/g, "") || (fundamentals?.snapshotAsOf ? asOf(fundamentals.snapshotAsOf) : "—")}</strong></div></div></Panel> : null}
-            {item.etf?<Panel title="ETF 정보" code="FUND PROFILE"><Metrics rows={[
-              {label:"운용사",value:item.etf.issuer||"—"},{label:"기초지수",value:item.etf.underlyingIndex||"—"},
-              {label:"순자산가치 (NAV)",value:unitValue(item.etf.nav,currency)},{label:"순자산 총액",value:unitValue(item.etf.totalAssets,currency,true)},
-              {label:"총보수",value:percent(item.etf.expenseRatioPercent)},{label:"1개월 수익률",value:percent(item.etf.return1mPercent)},
-              {label:"3개월 수익률",value:percent(item.etf.return3mPercent)},{label:"1년 수익률",value:percent(item.etf.return1yPercent)},
-            ]}/></Panel>:null}
-            <Panel title={item.kind === "etf" ? "펀드 개요" : "기업 정보"} code={item.kind === "etf" ? "FUND OVERVIEW" : "COMPANY PROFILE"}><div className={styles.profile}><p>{description(item.profile?.description)}</p><Metrics rows={item.kind === "etf" ? [{label:"산업",value:sectorMode ? sectorLabel(selectedRow?.sector) : item.profile?.industry || "—"}] : [{ label: "산업", value: item.profile?.industry || selectedRow?.sector || "—" }, { label: "직원 수", value: valid(item.profile?.employees) ? `${number(item.profile.employees)}명` : "—" }]} />{safeUrl(item.profile?.website) ? <a href={safeUrl(item.profile?.website)} target="_blank" rel="noopener noreferrer">기업 웹사이트 ↗</a> : null}</div></Panel>
-          </div>
-          <div className={styles.rightColumn}>
-            {item.kind !== "etf" ? <Panel title="분석가 목표가" code="ANALYST TARGETS"><Metrics rows={[{ label: "평균 목표가", value: unitValue(item.consensus?.mean,currency) }, { label: "목표가 최고 / 최저", value: valid(item.consensus?.high)&&valid(item.consensus?.low)?`${number(item.consensus.high)} / ${number(item.consensus.low)} ${currency}`:"—" }, { label: "의견 수", value: number(item.consensus?.count) }]} />{valid(item.consensus?.mean)?null:<p className={styles.panelNote}>분석가 컨센서스 자료가 없습니다.</p>}</Panel> : null}
+                      {item.kind !== "etf" ? <Panel title="분석가 목표가" code="ANALYST TARGETS"><Metrics rows={[{ label: "평균 목표가", value: unitValue(item.consensus?.mean,currency) }, { label: "목표가 최고 / 최저", value: valid(item.consensus?.high)&&valid(item.consensus?.low)?`${number(item.consensus.high)} / ${number(item.consensus.low)} ${currency}`:"—" }, { label: "의견 수", value: number(item.consensus?.count) }]} />{valid(item.consensus?.mean)?null:<p className={styles.panelNote}>분석가 컨센서스 자료가 없습니다.</p>}</Panel> : null}
             <RangePanel item={item} candles={candles} />
             {item.kind !== "etf" ? <Panel title="수익성" code="PROFITABILITY"><Metrics rows={[{ label: "순이익률", value: percent(fundamentals?.netMarginPercent) }, { label: "영업이익률", value: percent(fundamentals?.operatingMarginPercent) }, { label: "ROE", value: percent(fundamentals?.roePercent) }]} />{[fundamentals?.netMarginPercent,fundamentals?.operatingMarginPercent,fundamentals?.roePercent].some(valid)?<></>:<p className={styles.panelNote}>해당 수익성 비율이 제공되지 않습니다.</p>}</Panel> : null}
             {item.kind !== "etf" ? <Panel title="실적 성장" code="GROWTH"><Metrics rows={[
               { label: "매출 YoY", value: percent(fundamentals?.revenueGrowthPercent), tone: direction(fundamentals?.revenueGrowthPercent) },
               { label: fundamentals?.epsBasis === "순이익" ? "순이익 YoY (대체)" : "EPS YoY", value: percent(fundamentals?.epsGrowthPercent), tone: direction(fundamentals?.epsGrowthPercent) },
             ]} /></Panel> : null}
+            
           </div>
+          <div className={styles.centerColumn}>
+            <Panel title="가격·거래량" code={`${currency} · DAILY`}><StockPriceChart key={item.symbol} tradingLevels high52={fundamentals?.high52} points={candles} currency={currency} symbol={item.symbol} market={market} historyStatus={item.historyStatus} /></Panel>
+            {item.kind !== "etf" ? <Panel title="최근 실적" code="FINANCIAL SNAPSHOT"><div className={styles.snapshot}><div><span>매출</span><strong>{unitValue(fundamentals?.revenue, fundamentals?.revenueUnit || item.currency, true)}</strong><small>전년 대비 <b className={direction(fundamentals?.revenueGrowthPercent)}>{percent(fundamentals?.revenueGrowthPercent)}</b></small></div><div><span>EPS</span><strong>{unitValue(fundamentals?.eps, `${item.currency}/주`)}</strong></div><div><span>실적 기준</span><strong className={styles.snapshotDate}>{fundamentals?.financialPeriod?.replace(/\s*(?:미국|한국) 스크리닝/g, "") || (fundamentals?.snapshotAsOf ? asOf(fundamentals.snapshotAsOf) : "—")}</strong></div></div></Panel> : null}
+            
+            {item.etf?.source?<Panel title="ETF 정보" code="FUND PROFILE"><Metrics rows={[
+              {label:"운용사",value:item.etf.issuer||"—"},{label:"기초지수",value:item.etf.underlyingIndex||"—"},
+              {label:"순자산가치 (NAV)",value:unitValue(item.etf.nav,currency)},{label:"순자산 총액",value:unitValue(item.etf.totalAssets,currency,true)},
+              {label:"총보수",value:percent(item.etf.expenseRatioPercent)},...(valid(item.etf.return1mPercent)?[{label:"1개월 수익률",value:percent(item.etf.return1mPercent)}]:[]),
+              ...(item.etf.category?[{label:"펀드 분류",value:item.etf.category}]:[]),
+              ...(valid(item.etf.return3mPercent)?[{label:"3개월 수익률",value:percent(item.etf.return3mPercent)}]:[]),...(valid(item.etf.return1yPercent)?[{label:"1년 수익률",value:percent(item.etf.return1yPercent)}]:[]),
+            ]}/></Panel>:null}
+            <Panel title={item.kind === "etf" ? "펀드 개요" : "기업 정보"} code={item.kind === "etf" ? "FUND OVERVIEW" : "COMPANY PROFILE"}><div className={styles.profile}>{item.kind==="etf"&&item.etf?.leverage?<p><strong>{item.etf.leverage.label}</strong> · {item.etf.leverage.text}</p>:null}<p>{description(item.profile?.description,item.kind==="etf"?"이 ETF는 별도 기업 설명이 없습니다.":undefined)}</p>{item.kind==="etf"?<EtfHoldings etf={item.etf} />:null}<Metrics rows={item.kind === "etf" ? [{label:"산업",value:sectorMode ? sectorLabel(selectedRow?.sector) : item.profile?.industry || "—"}] : [{ label: "산업", value: item.profile?.industry || selectedRow?.industry || selectedRow?.sector || "—" }, { label: "직원 수", value: valid(item.profile?.employees) ? `${number(item.profile.employees)}명` : "—" }]} />{safeUrl(item.profile?.website) ? <a href={safeUrl(item.profile?.website)} target="_blank" rel="noopener noreferrer">기업 웹사이트 ↗</a> : null}</div></Panel>
+          </div>
+          
         </div>}
       </div>
       <footer className={styles.footer}><div><button type="button" onClick={() => onNavigate("research")}>리서치 보고서</button><button type="button" onClick={() => onNavigate("calls")}>컨퍼런스콜</button></div></footer>
     </> : selectedSymbol && detail.isPending ? <div className={styles.empty} role="status">{selectedSymbol}의 가격 이력과 기업 자료를 불러오고 있습니다…</div> : selectedSymbol && !detail.isError ? <div className={styles.empty}>이 종목의 상세 자료가 제공되지 않습니다.<button type="button" onClick={() => { void detail.refetch(); }}>다시 조회</button></div> : null}
+      </div>
+    <section className={`${styles.universe} ${styles.listCol}`} id={listId} hidden={!showList} aria-label={`${marketName} 종목 검색 결과`}>
+      {anchor ? <div className={styles.peerHead}><button type="button" aria-pressed={peersOn} onClick={() => showPeers(true)}>같은 업종{peersOn && universe.data?.industryKnown ? ` · ${universe.data.industry}` : ""}</button><button type="button" aria-pressed={!peersOn} onClick={() => showPeers(false)}>전체 종목 보기</button>{peersOn ? <span title={universe.data?.stamp ? `점수·RS 기준: ${universe.data.stamp}` : undefined}>{marketName} · 점수순{universe.data?.industryKnown ? ` · ${number(universe.data.matched)}종목` : ""}</span> : null}</div> : null}
+      <div className={styles.universeHead} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>{peersOn ? "점수·RS는 최근 스크리닝 기준" : <>{marketName} {sectorMode ? "산업별 ETF" : assetClass === "etf" ? "전체 ETF" : "전체 주식 · ETF 포함"}</>}</span>{stamp ? <span title="네이버 시세로 갱신된 종목의 가장 늦은 체결 시각">시세 기준 {asOf(stamp)} · 체결{staleCount ? ` · ${staleCount}종목은 일봉 종가` : ""}</span> : market === "US" && items.length ? <span>일봉 종가 기준 {asOf(items[0]?.asOf)}</span> : null}</div>
+      {universe.isPending ? <div className={styles.empty} role="status">종목 목록을 불러오는 중…</div> : peersOn && items.length ? <PeerTable items={items} market={market} known={Boolean(universe.data?.industryKnown)} selected={selectedSymbol} onChoose={choose} /> : items.length ? <div className={styles.universeTable}><table><caption className={styles.srOnly}>{marketName} 종목 검색 결과. 기업명이나 행을 누르면 목록 아래에 종목 정보를 표시합니다.</caption><thead><tr><th scope="col">{assetClass === "etf" ? "종목 · ETF명" : "종목 · 기업명"}</th>{sectorMode ? <th scope="col">산업</th> : null}<th scope="col">관측 시세</th><th scope="col">등락률</th><th scope="col">거래량</th><th scope="col">시가총액</th><th scope="col">거래대금{market === "US" ? " (추정)" : ""}</th></tr></thead><tbody>{items.map(row => <tr key={row.symbol} onClick={() => choose(row.symbol)} className={row.symbol === selectedSymbol ? styles.selected : undefined}><th scope="row"><button type="button" onClick={event => { event.stopPropagation(); choose(row.symbol); }} aria-pressed={row.symbol === selectedSymbol}>{row.symbol}</button><button type="button" className={styles.companyButton} onClick={event => { event.stopPropagation(); choose(row.symbol); }} aria-pressed={row.symbol === selectedSymbol}>{row.name || "이름 미제공"}</button></th>{sectorMode ? <td>{sectorLabel(row.sector)}</td> : null}<td>{unitValue(row.price, row.currency || "USD")}{market === "US" && row.status !== "live" && row.status !== "closed" ? <small title={`네이버 시세를 받지 못해 ${asOf(row.asOf)} 일봉 종가를 표시합니다`}> 일봉</small> : null}</td><td className={direction(row.changePercent)}>{change(row.changePercent)}</td><td>{number(row.volume)}</td><td>{unitValue(row.marketCap, row.currency, true)}</td><td>{unitValue(row.turnover, row.currency, true)}</td></tr>)}</tbody></table></div> : !universe.isError ? <div className={styles.empty}>{search ? "검색 조건에 맞는 관측 종목이 없습니다." : "현재 제공된 종목 목록이 없습니다."}<button type="button" onClick={() => { setInput(""); setSearch(""); setPage(1); }}>검색 초기화</button></div> : null}
+      <div className={styles.pagination}><button type="button" disabled={displayedPage <= 1 || universe.isFetching} onClick={() => goPage(Math.max(1, displayedPage - 1))}>이전</button><span>{displayedPage} / {pages} 페이지 · 페이지당 50개</span><button type="button" disabled={displayedPage >= pages || universe.isFetching} onClick={() => goPage(displayedPage + 1)}>다음</button></div>
+      
+    </section>
+    </div>
   </div>;
 }

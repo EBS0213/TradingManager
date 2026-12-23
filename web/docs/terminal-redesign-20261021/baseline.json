@@ -1,0 +1,65 @@
+{
+  "captured_at_utc": "2026-10-21T07:25:30.364745+00:00",
+  "base_commit": "cb9af0ab69513718e8d56d4e534cc30edabb7412",
+  "branch": "codex/tm26-naver-design",
+  "production_url": "https://www.tradingmanagerkr.com/screener/view",
+  "original_html": {
+    "path": "docs/terminal-redesign-20261021/baseline-origin-main-app.html",
+    "bytes": 931815,
+    "sha256": "446248747ad0e304d613b607e90bb7077ebf6322d8926bfef24383ac9733e666"
+  },
+  "production_html": {
+    "path": "docs/terminal-redesign-20261021/baseline-production-app.html",
+    "bytes": 942987,
+    "sha256": "c54f7a782cbd0524428b66b2d277d325b028c89542186867d8b8ceffe0bc6019"
+  },
+  "working_html": "public/screener/app.html",
+  "working_html_matches_production_at_baseline": true,
+  "production_additions": [
+    "2026-10-16 research company search and report request",
+    "earnings calendar"
+  ],
+  "backend_gaps": [
+    {
+      "path": "/api/research/request",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "state": "absent in origin/main",
+      "recovered_from_production": true
+    },
+    {
+      "path": "/api/calls/calendar",
+      "methods": [
+        "GET"
+      ],
+      "state": "absent in origin/main",
+      "recovered_from_production": true
+    },
+    {
+      "path": "/api/board",
+      "methods": [
+        "GET"
+      ],
+      "state": "q/code search query behavior absent in origin/main",
+      "recovered_from_production": true
+    }
+  ],
+  "notes": [
+    "No baseline commit created. Original working tree was not changed. No environment file was copied.",
+    "Production-only backend sources were recovered from the Vercel production deployment, with file SHA1 verification and original copies retained."
+  ],
+  "productionDeployment": {
+    "id": "dpl_BDe29XsopfgtnTFbaHkNH2bAXTGS",
+    "url": "minervini-8lupimi12-tradingmanagerkr.vercel.app",
+    "source": "cli",
+    "gitCommit": "cb9af0ab69513718e8d56d4e534cc30edabb7412",
+    "createdAt": "2026-10-20T14:09:33.293000+00:00",
+    "restoredManifest": "production-source-manifest.json",
+    "restoredApiLibraryFiles": 26,
+    "restoredTestFiles": 1,
+    "sourceHashesVerified": "SHA1 matches deployment file UID for every restored file"
+  },
+  "backendRecoveryStatus": "Completed: production API and library files restored; original-source copies and deployment hashes retained."
+}

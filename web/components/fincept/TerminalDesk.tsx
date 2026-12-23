@@ -36,6 +36,26 @@ async function readWatchEquities(symbols: string[], signal: AbortSignal): Promis
   return result;
 }
 
+function stamp(value: string | null | undefined, frequency?: string): string {
+  if (!value) return '—';
+  if (/T00:00:00(\.000)?(Z|\+00:00)$/.test(value)) value = value.slice(0, 10);
+  if (/^\d{4}-\d{2}$/.test(value) || ((frequency === 'monthly' || frequency === 'quarterly') && /^\d{4}-\d{2}-\d{2}$/.test(value))) return `${value.slice(0, 4)}.${value.slice(5, 7)}`;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value.slice(5, 7)}.${value.slice(8, 10)}`;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value.slice(0, 10);
+  const k = new Date(d.getTime() + 9 * 3600000).toISOString();
+  return `${k.slice(5, 7)}.${k.slice(8, 10)} ${k.slice(11, 16)}`;
+}
+type FreightRow = { code: string; name: string; unit: string; value: number | null; pctChange: number | null; asOf: string | null };
+function FreightList() {
+  const query = useQuery({ queryKey: ['maritime-freight'], queryFn: async ({ signal }) => { const r = await fetch('/api/terminal/maritime', { signal }); if (!r.ok) throw Error('운임 조회 실패'); return (await r.json()) as { freight: FreightRow[] }; }, staleTime: 300000, refetchInterval: 600000, refetchOnWindowFocus: false, retry: 1 });
+  const rows = (query.data?.freight || []).filter(x => x.value !== null);
+  if (query.isPending) return <div className="fc-empty">운임지수 확인 중…</div>;
+  if (query.isError) return <div className="fc-empty">운임지수를 불러오지 못했습니다.</div>;
+  if (!rows.length) return <div className="fc-empty">수집된 운임지수가 없습니다.</div>;
+  const lateOf = (v: string | null) => Boolean(v && Date.now() - Date.parse(v) > 7 * 864e5);
+  return <div className="fc-table-wrap fc-freight-wrap"><table className="fc-table fc-freight-table"><colgroup><col className="c-name" /><col className="c-price" /><col className="c-change" /><col className="c-date" /></colgroup><thead><tr><th>상품</th><th>가격</th><th>등락률</th><th>업데이트</th></tr></thead><tbody>{rows.map(x => <tr key={x.code}><th><strong>{x.code}</strong><small>{x.name}</small></th><td>{number(x.value)}<small>{x.unit}</small></td><td className={direction(x.pctChange)}>{x.pctChange === null ? '—' : `${x.pctChange > 0 ? '+' : ''}${x.pctChange.toFixed(2)}%`}</td><td className={lateOf(x.asOf) ? 'is-stale-date' : undefined} title={lateOf(x.asOf) ? '수집이 멈춰 오래된 값입니다' : undefined}>{stamp(x.asOf)}{lateOf(x.asOf) ? ' · 지연' : ''}</td></tr>)}</tbody></table></div>;
+}
 export function Panel({ title, code, onOpen, className = '', children }: { title: string; code?: string; onOpen?: () => void; className?: string; children: ReactNode }) {
   return <section className={`fc-panel ${className}`}><div className="fc-panel-head"><h2>{title}</h2>{code && <span>{code}</span>}{onOpen && <button onClick={onOpen} title={`${title} 전체 보기`} aria-label={`${title} 전체 보기`}><Maximize2 size={13} /></button>}</div>{children}</section>;
 }
@@ -83,9 +103,10 @@ function AssetDetail({ asset, loading, onNavigate }: { asset?: Asset; loading?: 
   </div>;
 }
 
+function pickIds(all: EconomySeries[], ids: string[]) { return ids.map(id => all.find(x => x.id === id)).filter((x): x is EconomySeries => Boolean(x)) }
 function EconomicList({ items, onNavigate, destination, limit, loading = false, error = false }: { items: EconomySeries[]; onNavigate: Navigate; destination: string; limit?: number; loading?: boolean; error?: boolean }) {
   const sorted = [...items].sort((a,b) => Number(!valid(a.value)) - Number(!valid(b.value)));
-  return <div className="fc-economic-list">{sorted.slice(0, limit).map(item => <div className="fc-economic-row" key={item.id + item.country}><span>{item.name}<small>{item.asOf ? asOf(item.asOf) : '관측일 미제공'}</small></span><strong>{number(item.value)}<small>{item.unit}</small></strong></div>)}{!items.length && <div className="fc-empty">{loading ? '지표를 불러오는 중입니다…' : error ? '지표 조회 실패 · 새로고침으로 다시 조회하세요.' : '현재 제공되는 관측값이 없습니다.'}</div>}</div>;
+  return <div className="fc-economic-list"><div className="fc-economic-row fc-economic-head"><span>상품</span><span>가격</span><span>업데이트</span></div>{sorted.slice(0, limit).map(item => <div className={`fc-economic-row${item.status === 'stale' ? ' is-stale' : ''}`} key={item.id + item.country} title={item.status === 'stale' ? '갱신이 지연된 이전 값입니다' : undefined}><span>{item.name}</span><strong>{number(item.value)}<small>{item.unit}</small></strong><em>{stamp(item.asOf, item.frequency)}{item.status === 'stale' ? ' · 지연' : ''}</em></div>)}{!items.length && <div className="fc-empty">{loading ? '지표를 불러오는 중입니다…' : error ? '지표 조회 실패 · 새로고침으로 다시 조회하세요.' : '현재 제공되는 관측값이 없습니다.'}</div>}</div>;
 }
 
 
@@ -138,20 +159,20 @@ export default function TerminalDesk({ page, initialSearch = '', onNavigate }: {
           <div className="fc-dashboard-column fc-dashboard-focus-column">
             <Panel title="시장 차트" code={chartAsset?.historyGranularity === 'minute' ? 'INTRADAY' : 'DAILY PRICE'} className="fc-dash-chart">{chartError}<AssetDetail key={selectedFuture||selected?.symbol} asset={chartAsset} loading={chartLoading} onNavigate={onNavigate} /></Panel>
             <BriefingPanel />
-            <Panel title="헤드라인" code={`${news.length} HEADLINES`} onOpen={() => onNavigate('news')} className={`fc-dash-news ${news.length ? 'has-content' : 'is-empty'}`}><div className="fc-news-wire">{news.map(x => <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer"><strong>{x.title}</strong></a>)}{!news.length && <div className="fc-empty">{data.news.isPending ? '뉴스를 불러오는 중…' : '뉴스 피드를 조회할 수 없습니다.'}</div>}</div></Panel>
           </div>
         </div>
         <div className="fc-dashboard-pair">
           <div className="fc-dashboard-column fc-dashboard-reference-column">
             <Panel title="섹터 ETF · 미국 대표" code="전체 한국·미국 산업별 보기" onOpen={() => onNavigate('sectors')} className="fc-dash-sector"><div className="fc-sector-grid">{sectors.map(x => <button key={x.symbol} className={direction(x.changePercent)} onClick={() => onNavigate('sectors')}><b>{x.symbol}</b><span>{x.name}</span><strong>{change(x.changePercent)}</strong></button>)}</div>{!sectors.length && <div className="fc-empty">{data.sectors.isError ? '섹터 ETF 조회 실패 · 새로고침으로 재시도' : '섹터 ETF를 불러오는 중…'}</div>}</Panel>
-            <Panel title="환율" code="FX"><EconomicList {...economyState} items={economic.filter(x => x.category === 'fx')} onNavigate={onNavigate} destination="fx" limit={7} /></Panel>
+            <Panel title="환율" code="FX"><EconomicList {...economyState} items={pickIds(economic, ['NAVER:FX_USDKRW','NAVER:FX_JPYKRW','NAVER:FX_EURKRW','NAVER:FX_CNYKRW','NAVER:.DXY','NAVER:EURUSD','NAVER:USDJPY'])} onNavigate={onNavigate} destination="fx" /></Panel>
             <Panel title="원자재" code="COMMODITIES"><EconomicList {...economyState} items={economic.filter(x => x.category === 'commodities')} onNavigate={onNavigate} destination="commodities" /></Panel>
+            <Panel title="헤드라인" code={`${news.length} HEADLINES`} onOpen={() => onNavigate('news')} className={`fc-dash-news ${news.length ? 'has-content' : 'is-empty'}`}><div className="fc-news-wire">{news.map(x => <a key={x.url} href={x.url} target="_blank" rel="noopener noreferrer"><strong>{x.title}</strong></a>)}{!news.length && <div className="fc-empty">{data.news.isPending ? '뉴스를 불러오는 중…' : '뉴스 피드를 조회할 수 없습니다.'}</div>}</div></Panel>
           </div>
           <div className="fc-dashboard-column fc-dashboard-reference-column">
             <Panel title="주요 주식" code="US TOP 30" onOpen={() => onNavigate('equities')} className="fc-dash-stocks"><div className="fc-major-stocks-scroll" role="region" aria-label="미국 시가총액 상위 30개 주식" tabIndex={0}><AssetTable items={data.majorStocks.data?.items||[]} onSelect={() => onNavigate('equities')} favorites={favorites} onStar={star} compact /></div>{data.majorStocks.isPending && <div className="fc-empty">주식 시세를 불러오는 중…</div>}{data.majorStocks.isError&&<div className="fc-empty">시가총액 순위를 불러오지 못했습니다.</div>}</Panel>
-            <Panel title="금리·국채" code="YIELDS"><EconomicList {...economyState} items={economic.filter(x => x.category === 'rates' && /2Y|10Y|30Y|2년|10년|30년/.test(x.id+x.name))} onNavigate={onNavigate} destination="rates" limit={7} /></Panel>
+            <Panel title="금리·국채" code="YIELDS"><EconomicList {...economyState} items={pickIds(economic, ['UST:2Y','UST:10Y','UST:30Y','NAVER:KR10YT','FRED:us_spread:실질금리 10년','FRED:us_spread:기대인플레 10년'])} onNavigate={onNavigate} destination="rates" limit={7} /></Panel>
             <Panel title="경제 지표" code="MACRO" onOpen={() => onNavigate('data')}><EconomicList {...economyState} items={economic.filter(x => x.category === 'macro')} onNavigate={onNavigate} destination="data" limit={6} /></Panel>
-            <Panel title="시장 개요" code="관측 지수 기준"><div className="fc-detail"><dl className="fc-metrics"><div><dt>상승 지수</dt><dd className="fc-up">{indices.filter(x => valid(x.changePercent) && x.changePercent > 0).length}</dd></div><div><dt>하락 지수</dt><dd className="fc-down">{indices.filter(x => valid(x.changePercent) && x.changePercent < 0).length}</dd></div><div><dt>보합 지수</dt><dd>{indices.filter(x => x.changePercent === 0).length}</dd></div><div><dt>시세 미제공</dt><dd>{indices.filter(x => !valid(x.price)).length}</dd></div></dl></div></Panel>
+            <Panel title="해운 운임" code="FREIGHT" onOpen={() => onNavigate('maritime')}><FreightList /></Panel>
           </div>
         </div>
       </div>

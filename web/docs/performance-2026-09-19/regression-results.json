@@ -1,0 +1,52 @@
+[
+  {
+    "variant": "candidate",
+    "round": 1,
+    "homeMs": 1058,
+    "marketRequests": 1,
+    "rows": 3922,
+    "meReady": true,
+    "homeHidden": false,
+    "errors": []
+  },
+  {
+    "variant": "candidate",
+    "round": 2,
+    "homeMs": 1063,
+    "marketRequests": 1,
+    "rows": 3922,
+    "meReady": true,
+    "homeHidden": false,
+    "errors": []
+  },
+  {
+    "variant": "candidate",
+    "round": 3,
+    "homeMs": 1057,
+    "marketRequests": 3,
+    "rows": 3922,
+    "meReady": true,
+    "homeHidden": false,
+    "errors": []
+  },
+  {
+    "variant": "candidate",
+    "round": 4,
+    "homeMs": 1050,
+    "marketRequests": 1,
+    "rows": 3922,
+    "meReady": true,
+    "homeHidden": false,
+    "errors": []
+  },
+  {
+    "variant": "candidate",
+    "round": 5,
+    "homeMs": 1059,
+    "marketRequests": 1,
+    "rows": 3922,
+    "meReady": true,
+    "homeHidden": false,
+    "errors": []
+  }
+]

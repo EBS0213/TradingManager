@@ -18,7 +18,7 @@ export async function api<T>(url:string,init?:RequestInit):Promise<T>{
  if(!response.ok||data.ok===false)throw new Error(data.error||'자료를 불러오지 못했습니다. ('+response.status+')');
  return data;
 }
-export function Panel({title,actions,children,className=''}:{title:string;actions?:ReactNode;children:ReactNode;className?:string}){
+export function Panel({title,actions,children,className=''}:{title:ReactNode;actions?:ReactNode;children:ReactNode;className?:string}){
  return <section className={styles.panel+' '+className}><header><h2>{title}</h2>{actions}</header>{children}</section>;
 }
 export function Metrics({items}:{items:{label:string;value:ReactNode;className?:string}[]}){
@@ -45,10 +45,10 @@ export function useJournal(){
 export function LoginPrompt({page}:{page:string}){return <Message><a href={'/login?next='+encodeURIComponent('/#trading/'+page)}>로그인</a></Message>;}
 export type Bar=[string,number,number,number,number,number];
 export {default as CandleChart} from './TrainingChart';
-export function StockChart({symbol,market,metadata,setup}:{symbol:string;market:'KR'|'US';metadata?:Row;setup?:SetupZone}){
+export function StockChart({symbol,market,metadata,setup,simple=false}:{symbol:string;market:'KR'|'US';metadata?:Row;setup?:SetupZone;simple?:boolean}){
  const q=useQuery({queryKey:['trading','chart',market,symbol],queryFn:({signal})=>api<{item:{history:{time:string;value:number;open?:number;high?:number;low?:number;volume?:number}[]}}>(
  '/api/terminal/equities?'+new URLSearchParams({market,symbol}),{signal}),enabled:!!symbol,staleTime:300000,retry:1});
  if(q.isPending)return <Message>차트 불러오는 중…</Message>;
  if(q.isError)return <Message error>{q.error.message}<button onClick={()=>void q.refetch()}>다시 조회</button></Message>;
- return <StockPriceChart tradingLevels metadata={metadata} setup={setup} symbol={symbol} market={market} points={q.data.item?.history||[]}/>;
+ return <StockPriceChart tradingLevels simple={simple} metadata={metadata} setup={setup} symbol={symbol} market={market} points={q.data.item?.history||[]}/>;
 }

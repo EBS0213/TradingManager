@@ -1,0 +1,83 @@
+{
+  "checkedAt": "2026-10-21T09:27:45.772458+00:00",
+  "url": "https://www.tradingmanagerkr.com",
+  "deployment": "dpl_4vfAcrjy2CdUcRJ1trPsB5yLhWHr",
+  "previousDeployment": "dpl_BDe29XsopfgtnTFbaHkNH2bAXTGS",
+  "productionBuild": "passed (Next.js 16.3.0 Turbopack)",
+  "localBuild": "passed (webpack)",
+  "unitTests": {
+    "node": 17,
+    "volatility": "passed",
+    "foolcalls": 12
+  },
+  "browser": {
+    "checks": [
+      "terminal is default",
+      "watchlist saves and filters",
+      "watchlist persists reload",
+      "local analysis returns facts",
+      "GMOV + HELP works",
+      "GVOL + HELP works",
+      "RMI + HELP works",
+      "NEWS + HELP works",
+      "input shortcuts do not navigate",
+      "light theme",
+      "RMI uses historical data",
+      "기록 route",
+      "기록 visible",
+      "셋업 route",
+      "셋업 visible",
+      "차트게임 route",
+      "차트게임 visible",
+      "스크리닝 route",
+      "browser back",
+      "hidden legacy does not change area",
+      "mobile page fits",
+      "no uncaught browser errors"
+    ],
+    "errors": [],
+    "url": "https://www.tradingmanagerkr.com/#trading/log"
+  },
+  "market": {
+    "coverage": {
+      "available": 20,
+      "total": 22
+    },
+    "status": "delayed",
+    "dailySeries": {
+      "DOW JONES": 110,
+      "S&P 500": 110,
+      "NASDAQ": 110,
+      "S&P/TSX Comp": 0,
+      "S&P/BMV IPC": 110,
+      "IBOVESPA": 110,
+      "Euro Stoxx 50": 110,
+      "FTSE 100": 110,
+      "CAC 40": 110,
+      "DAX": 110,
+      "IBEX 35": 110,
+      "FTSE MIB": 110,
+      "OMX STKH30": 110,
+      "SWISS MKT": 0,
+      "KOSPI": 110,
+      "KOSDAQ": 110,
+      "NIKKEI": 110,
+      "HANG SENG": 110,
+      "SHANGHAI": 110,
+      "TAIWAN": 110,
+      "CSI 300": 110,
+      "S&P/ASX 200": 110
+    }
+  },
+  "limits": [
+    "Two unsupported index quotes remain unavailable.",
+    "Paid AI provider calls were not exercised.",
+    "Mac mini authentication failed; research/foolcalls applied to both local source trees only."
+  ],
+  "referenceSources": {
+    "terminal": "https://github.com/feremabraz/bloomberg-terminal",
+    "rea": "https://github.com/morluto/rea",
+    "foolcalls": "https://github.com/talsan/foolcalls",
+    "kirs": "https://www.kirs.or.kr/research/research_eng.html"
+  }
+}

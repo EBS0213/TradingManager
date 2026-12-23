@@ -133,9 +133,6 @@ def install(root=ROOT, port=None):
         try: flock(lock, LOCK_EX | LOCK_NB)
         except BlockingIOError: raise RuntimeError('설치가 이미 실행 중입니다. 기존 설치 창을 확인하세요.')
         config = prepare_config(root, port)
-        report_env = root/'report-automation/.env'
-        if report_env.parent.exists() and not report_env.exists():
-            write_config(report_env, {k:config[k] for k in ['SCREENER_KEY','TM26_URL','SITE_URL']}, exclusive=True)
         statefile = root/'data/macos-install.json'
         state = json.loads(statefile.read_text()) if statefile.exists() else {}
         def step(name, signature, ready, operation):
@@ -157,10 +154,6 @@ def install(root=ROOT, port=None):
         npm_signature = fingerprint([root/'web/package-lock.json', root/'web/package.json'])+subprocess.check_output([node,'--version'],text=True)
         step('npm-packages', npm_signature, lambda:(root/'web/node_modules/next/package.json').exists(),
              lambda:subprocess.run([npm, 'ci'], cwd=root/'web', check=True))
-        if (root/'workers/package-lock.json').exists():
-            workers_signature = fingerprint([root/'workers/package.json', root/'workers/package-lock.json'])+subprocess.check_output([node,'--version'],text=True)
-            step('worker-packages', workers_signature, lambda:(root/'workers/node_modules/ws/package.json').exists(),
-                 lambda:subprocess.run([npm,'ci','--ignore-scripts'],cwd=root/'workers',check=True))
         subprocess.run([node, '--env-file=.env.local', 'scripts/init-db.mjs'], cwd=root/'web', check=True)
         files = []
         for folder, dirs, names in os.walk(root/'web'):

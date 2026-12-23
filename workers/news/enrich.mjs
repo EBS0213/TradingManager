@@ -33,7 +33,7 @@ async function summary(raw){
 }
 export async function enrichLeadership(items){
   const chosen=[]
-  for(const sector of ['semiconductor','automotive','energy'])for(const market of ['KR','GLOBAL']){
+  for(const sector of ['semiconductor','automotive','refining','renewable','telecom','space','finance'])for(const market of ['KR','GLOBAL']){
     chosen.push(...items.filter(row=>row.kind==='leadership'&&row.sectors.includes(sector)&&row.market===market&&!row.summary).slice(0,2))
   }
   const candidates=[...new Set(chosen)];let cursor=0

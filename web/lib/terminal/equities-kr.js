@@ -1,3 +1,4 @@
+import {sectorPeers} from './sector-peers.mjs'
 import {equityComparator} from './equity-sort.mjs'
 import {enrichKoreanDetails} from './equities-kr-enrichment-data.mjs'
 import {koreanFilingDetails} from './equities-kr-enrichment'
@@ -96,6 +97,10 @@ async function snapshot(){
     }catch{return {stamp:null,rows:new Map()}}finally{clearTimeout(timer)}
   })().finally(()=>{snapshotPending=null})
   return snapshotPending
+}
+export async function koreanEquityPeers({symbol,page,pageSize}){
+  const [data,meta]=await Promise.all([universe(),snapshot()])
+  return {...sectorPeers({snapshot:meta,quotes:new Map(data.series.map(row=>[row.symbol,row])),symbol,market:'KR',page,pageSize}),source:SOURCE,asOf:data.asOf,status:data.stale?'stale':data.status}
 }
 export async function koreanEquityDetail(symbol){
   if(!koreanEquitySymbol(symbol))throw new RangeError('한국 종목코드 형식이 올바르지 않습니다.')

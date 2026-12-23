@@ -63,11 +63,11 @@ FEEDS = [
         'https://www.hankyung.com/feed/finance',
     ]),
     ('이데일리', [
-        'https://rss.edaily.co.kr/stock_news.xml',
+        'http://rss.edaily.co.kr/edaily_news.xml',
         'https://rss.edaily.co.kr/edaily_news.xml',
     ]),
     ('서울경제', [
-        'https://www.sedaily.com/RSSFeed.xml',
+        'https://www.sedaily.com/rss/market',
         'https://www.sedaily.com/rss/Stock.xml',
     ]),
     # 머니투데이 — 2026-08-23 뺐습니다.
@@ -76,7 +76,7 @@ FEEDS = [
     #  (사이트 쪽 lib/newsfilter.js 의 DROP_SOURCE 에도 같은 이름이 있습니다 —
     #   여기서 안 보내고, 혹시 남아 있던 것도 거기서 한 번 더 걸러 냅니다)
     ('파이낸셜뉴스', [
-        'https://www.fnnews.com/rss/fn_realnews_all.xml',
+        'https://www.fnnews.com/rss/r20/fn_realnews_all.xml',
         'https://www.fnnews.com/rss/r_realnews_stock.xml',
     ]),
 ]

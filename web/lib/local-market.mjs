@@ -2,18 +2,42 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import {randomUUID} from 'node:crypto'
+import {setTimeout as delay} from 'node:timers/promises'
 
 export const dataRoot = () => process.env.TM26_LOCAL_DATA || path.resolve(process.cwd(), '../data')
 const validSymbol = /^[A-Z][A-Z0-9.\-]{0,14}$/
 const pending = new Map()
+const writes = new Map()
 export async function saveJson(file, value) {
-  await fs.mkdir(path.dirname(file), {recursive:true})
-  const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`
+  file = path.resolve(file)
+  const key = process.platform === 'win32' ? file.toLowerCase() : file
+  // Windows cannot always replace a destination while another replacement is
+  // pending. Queue writers for this file; unrelated files remain independent.
+  const previous = writes.get(key) || Promise.resolve()
+  const work = previous.catch(() => {}).then(async () => {
+    await fs.mkdir(path.dirname(file), {recursive:true})
+    const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`
+    try {
+      await fs.writeFile(temporary, JSON.stringify(value), {mode:0o600, flag:'wx'})
+      for (let attempt = 0; ; attempt++) {
+        try { await fs.rename(temporary, file); break }
+        catch (error) {
+          // Readers in another process or antivirus can briefly hold the file.
+          // Keep the old cache intact and stop retrying persistent failures.
+          if (process.platform !== 'win32' || attempt >= 7 ||
+              !['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) throw error
+          await delay(Math.min(10 * 2 ** attempt, 200))
+        }
+      }
+    } finally {
+      await fs.unlink(temporary).catch(error => { if (error.code !== 'ENOENT') throw error })
+    }
+  })
+  writes.set(key, work)
   try {
-    await fs.writeFile(temporary, JSON.stringify(value), {mode:0o600, flag:'wx'})
-    await fs.rename(temporary, file)
+    await work
   } finally {
-    await fs.unlink(temporary).catch(error => { if (error.code !== 'ENOENT') throw error })
+    if (writes.get(key) === work) writes.delete(key)
   }
 }
 export async function readJson(file) { try { return JSON.parse(await fs.readFile(file,'utf8')) } catch { return null } }
@@ -37,34 +61,16 @@ export function parseYahooBars(body, symbol, cutoff=closedUsDate()) {
   // Yahoo chart OHLC is split adjusted; do not mix dividend-adjusted Close with raw OHL.
   return rows.sort((a,b)=>a.d.localeCompare(b.d))
 }
-export function parseYahooObservation(body, symbol) {
-  const r=body?.chart?.result?.[0], meta=r?.meta;
-  if(!meta || String(meta.symbol).toUpperCase()!==symbol.replaceAll('.','-').toUpperCase())return null;
-  const i=(r.timestamp?.length||0)-1,q=r.indicators?.quote?.[0];
-  if(i<0||!q)return null;
-  const date=stamp=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(stamp*1000)).replaceAll('-','');
-  if(!Number.isFinite(meta.regularMarketTime)||date(r.timestamp[i])!==date(meta.regularMarketTime))return null;
-  const row={d:date(meta.regularMarketTime),o:q.open?.[i],h:q.high?.[i],l:q.low?.[i],c:q.close?.[i],v:q.volume?.[i]};
-  if(!Object.values(row).slice(1).every(Number.isFinite)||row.c<=0||row.v<0)return null;
-  return {...row,observedAt:new Date(meta.regularMarketTime*1000).toISOString(),source:'Yahoo Finance',session:'regular'};
-}
-export async function dailyBars(symbol, count=520, {force=false,live=false}={}) {
+export async function dailyBars(symbol, count=520, {force=false}={}) {
   symbol=String(symbol).toUpperCase()
   if(!validSymbol.test(symbol))throw new Error('종목코드 형식 확인 실패')
   const file=path.join(dataRoot(),'us-bars',symbol+'.json'),saved=await readJson(file)
-  if(!force&&!live&&saved?.checkedDay===closedUsDate()&&saved?.bars?.length)return saved.bars.slice(-count)
-  if(live&&!force&&saved?.checkedDay===closedUsDate()&&saved?.bars?.length){
-    const observation=await readJson(path.join(dataRoot(),'us-live',symbol+'.json'))
-    if(observation&&Date.now()-Date.parse(observation.fetchedAt)<90*60*1000)return saved.bars.slice(-count)
-  }
+  if(!force&&saved?.checkedDay===closedUsDate()&&saved?.bars?.length)return saved.bars.slice(-count)
   if(pending.has(symbol))return (await pending.get(symbol)).slice(-count)
   const work=(async()=>{
-    const incremental=live&&saved?.checkedDay===closedUsDate()&&saved?.bars?.length;
-    const response=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol.replaceAll('.','-'))}?range=${incremental?'5d':'5y'}&interval=1d`,{headers:{'User-Agent':'Mozilla/5.0'},signal:AbortSignal.timeout(20000),cache:'no-store'})
+    const response=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol.replaceAll('.','-'))}?range=5y&interval=1d`,{headers:{'User-Agent':'Mozilla/5.0'},signal:AbortSignal.timeout(20000),cache:'no-store'})
     if(!response.ok){const error=new Error(`Yahoo HTTP ${response.status}`);error.status=response.status;throw error}
-    const body=await response.json(),fresh=parseYahooBars(body,symbol)
-    const bars=incremental?[...new Map([...saved.bars,...fresh].map(row=>[row.d,row])).values()].sort((a,b)=>a.d.localeCompare(b.d)):fresh
-    if(live){const observation=parseYahooObservation(body,symbol);if(observation)await saveJson(path.join(dataRoot(),'us-live',symbol+'.json'),{symbol,...observation,fetchedAt:new Date().toISOString()})}
+    const body=await response.json(),bars=parseYahooBars(body,symbol)
     await saveJson(file,{symbol,source:'Yahoo Finance',checkedDay:closedUsDate(),fetchedAt:new Date().toISOString(),bars})
     return bars
   })().finally(()=>pending.delete(symbol))

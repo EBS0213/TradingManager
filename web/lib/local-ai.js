@@ -1,4 +1,4 @@
-// 맥미니의 구독 로그인 Codex가 처리하는 전용 작업함. 일반 방문자는 접근할 수 없다.
+// 맥미니의 구독 로그인 Claude Code가 (2026-11-30 Codex에서 전환) 처리하는 전용 작업함. 일반 방문자는 접근할 수 없다.
 import { randomUUID } from 'node:crypto'
 import { getSql } from '@/lib/db'
 import { ensureSettings } from '@/lib/settings'
@@ -70,7 +70,7 @@ export async function finishAI(id, token, result, target = null, payload = null)
 export async function failAI(id, token, quota) {
   const sql = await aiSql()
   return (await sql`UPDATE tm_local_ai_job SET status=CASE WHEN attempts>=3 THEN 'failed' ELSE 'pending' END,
-    error=${quota ? 'Codex 구독 한도 — 대기' : '맥미니 작성 실패'},token=NULL,lease_until=NULL,
+    error=${quota ? 'Claude 구독 한도 — 대기' : '맥미니 작성 실패'},token=NULL,lease_until=NULL,
     available_at=now()+(${quota ? 3600 : 600}*interval '1 second'),updated_at=now()
     WHERE id=${id}::uuid AND token=${token}::uuid AND status='running' RETURNING id`)[0]
 }
@@ -80,5 +80,5 @@ export async function localAIStatus() {
   const heartbeat = (await sql`SELECT value FROM screener_settings WHERE key='local_ai_heartbeat'`)[0]?.value || null
   const jobs = await sql`SELECT id,kind,status,attempts,created_at,updated_at,error FROM tm_local_ai_job
     ORDER BY created_at DESC LIMIT 20`
-  return { provider: 'local-codex-subscription', heartbeat, jobs }
+  return { provider: 'local-claude-subscription', heartbeat, jobs }
 }

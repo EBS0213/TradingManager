@@ -11,7 +11,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Current product direction — 2026-10-21
 
 - The user explicitly retired the Naver Pay-style design requirement. Do not use Naver Pay layouts or styling as the product reference.
-- Use the Fincept Terminal module and compact multi-panel workspace structure as the current design reference. Use the TradingManager brand; implement the web UI independently of Fincept's native C++/Qt code and assets.
+- Use the Fincept Terminal module and compact multi-panel workspace structure as the current design reference. Keep the TM26 brand; implement the web UI independently of Fincept's native C++/Qt code and assets.
 - Terminal is the default area: expose market, equity, sector ETF, crypto, FX, commodity, rates, economics, news, research, earnings, and data-source tools with actual data and explicit unavailable states.
 - Trading remains separately selectable and contains the existing screening, chart game, journal, setup, watchlist, and guide workflows.
 - This design change does not remove Naver as a market-data provider. Show provider, currency, observation time, and delayed/stale status accurately. Do not fabricate missing financial metrics or expose unimplemented buttons as working tools.

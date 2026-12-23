@@ -13,6 +13,7 @@
 from __future__ import annotations
 import sys
 import os
+import subprocess
 import time
 import traceback
 import datetime as dt
@@ -97,7 +98,7 @@ def main(argv) -> int:
         from screener.server import serve
         serve()
     elif '--open' in argv:
-        os.system(f'open "{path}"')
+        subprocess.run(['open', str(path)], check=False)
     return 0
 
 

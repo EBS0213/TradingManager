@@ -1,0 +1,64 @@
+# ============================================================
+#  TM2026 - schedule the news briefings
+#    pre-market brief : 08:00 KST, Mon-Fri   (am)
+#    midday    brief  : 12:00 KST, Mon-Fri   (mid)   <- new
+#    overseas  brief  : 20:00 KST, Mon-Fri   (pm)
+#  Paste this whole block into the Lightsail terminal at once.
+#  It figures out the server timezone by itself.
+#  (The 16:30 closing brief is a different job - not touched here.)
+# ============================================================
+
+cd "$HOME/minervini" || exit 1
+
+# --- 1. the script that calls our site -----------------------
+cat > "$HOME/minervini/brief.sh" <<'EOS'
+#!/bin/bash
+cd "$HOME/minervini" || exit 1
+KEY=$(grep -m1 '^SCREENER_KEY=' .env | cut -d= -f2- | tr -d '"'"'"' \r')
+SLOT="$1"
+LOG="$HOME/minervini/brief.log"
+echo "--- $(date '+%F %T') run=$SLOT" >> "$LOG"
+curl -s -m 280 -H "x-screener-key: $KEY" \
+  "https://www.tradingmanagerkr.com/api/brief?run=$SLOT" >> "$LOG" 2>&1
+echo "" >> "$LOG"
+tail -n 400 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+EOS
+chmod +x "$HOME/minervini/brief.sh"
+
+# --- 2. work out the local hour for each KST time ------------
+OFF=$(date +%z)
+SIGN=${OFF:0:1}
+OFFH=$((10#${OFF:1:2}))
+[ "$SIGN" = "-" ] && OFFH=$((-OFFH))
+
+hour_of () {                      # $1 = KST hour -> prints "H DOW"
+  RAW=$(( $1 - 9 + OFFH ))
+  H=$(( (RAW + 24) % 24 ))
+  if [ "$RAW" -lt 0 ]; then D="0-4"; else D="1-5"; fi
+  echo "$H $D"
+}
+read AM_H AM_DOW <<< "$(hour_of 8)"
+read MD_H MD_DOW <<< "$(hour_of 12)"
+read PM_H PM_DOW <<< "$(hour_of 20)"
+
+echo "server time now  : $(date '+%F %T %z')"
+echo "pre-market brief -> ${AM_H}:00 local, days ${AM_DOW}"
+echo "midday     brief -> ${MD_H}:00 local, days ${MD_DOW}"
+echo "overseas   brief -> ${PM_H}:00 local, days ${PM_DOW}"
+
+# --- 3. install into crontab (keeps whatever is already there)
+crontab -l 2>/dev/null | grep -v 'minervini/brief.sh' > /tmp/tm.cron || true
+{
+  echo "0 ${AM_H} * * ${AM_DOW} $HOME/minervini/brief.sh am"
+  echo "0 ${MD_H} * * ${MD_DOW} $HOME/minervini/brief.sh mid"
+  echo "0 ${PM_H} * * ${PM_DOW} $HOME/minervini/brief.sh pm"
+} >> /tmp/tm.cron
+crontab /tmp/tm.cron
+rm -f /tmp/tm.cron
+
+echo "--- installed ---"
+crontab -l | grep brief.sh
+
+# --- 4. run the new midday one now so we can see it works ----
+"$HOME/minervini/brief.sh" mid
+tail -n 20 "$HOME/minervini/brief.log"

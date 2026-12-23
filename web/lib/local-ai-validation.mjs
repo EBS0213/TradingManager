@@ -12,7 +12,7 @@ export function bofaResult(result, now = Date.now()) {
   const url = new URL(result.source)
   if (!['https:', 'http:'].includes(url.protocol) || !result.title?.trim()) throw new Error('출처 URL과 제목이 필요합니다')
   return { value: result.value, prev, at: new Date(at).toISOString(), source: url.href,
-    title: result.title.slice(0, 500), by: 'local-codex', checkedAt: new Date(now).toISOString() }
+    title: result.title.slice(0, 500), by: 'local-claude', checkedAt: new Date(now).toISOString() }
 }
 
 export function briefText(result) {

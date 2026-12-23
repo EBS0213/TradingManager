@@ -1,0 +1,87 @@
+{
+  "direction": "User retired the Naver Pay design instruction. Default to a Fincept-style compact multi-panel terminal and separately selectable Trading workspace.",
+  "reference": {
+    "repository": "https://github.com/Fincept-Corporation/FinceptTerminal",
+    "commit": "3d8617cae3f13c93874d4bee4fb0f2846e9c83bc",
+    "implementation": "Independent TM26 web components; no Fincept native code, branding or image assets copied. This is not a port of every C++/Qt desktop module."
+  },
+  "terminalTools": [
+    "overview",
+    "market",
+    "find",
+    "equities",
+    "sectors",
+    "crypto",
+    "fx",
+    "commodities",
+    "rates",
+    "news",
+    "data",
+    "countries",
+    "research",
+    "calls",
+    "calendar",
+    "watchlist",
+    "index",
+    "macro",
+    "analytics",
+    "sources",
+    "board"
+  ],
+  "tradingTools": [
+    "dash",
+    "training",
+    "log",
+    "setup",
+    "watch",
+    "ryan"
+  ],
+  "dashboardPanels": 12,
+  "addedMarketCoverage": {
+    "usStocks": 20,
+    "usSectorProxyETFs": 11,
+    "cryptoKRW": 8,
+    "providers": [
+      "Naver Finance",
+      "Upbit"
+    ],
+    "verifiedDailyObservations": 3890,
+    "note": "Fixed catalog with actual quote/history metadata. Sector ETFs are proxies, not sector index observations. Crypto prices retain KRW. Missing values remain unavailable; no invented data."
+  },
+  "news": {
+    "domestic": 20,
+    "CNBC": 20,
+    "FederalReserve": 10
+  },
+  "validation": {
+    "productionBuild": "next build --webpack passed",
+    "unitChecks": 18,
+    "finceptBrowserChecks": 51,
+    "legacyFilterBrowserChecks": 22,
+    "browserRuntimeErrors": 0,
+    "browserData": "Real API responses; no market fixtures, login or paid AI calls.",
+    "productionBrowserChecks": 55,
+    "productionRuntimeErrors": 0,
+    "productionPublicResearch": "Detail, preserved deep link and browser Back passed using the live public DB",
+    "calendarFailureBranch": "Not exercised by browser: no upstream failed day in the real response"
+  },
+  "deployment": {
+    "url": "https://www.tradingmanagerkr.com",
+    "immutableUrl": "https://minervini-gano8grci-tradingmanagerkr.vercel.app",
+    "id": "dpl_5GWHRZyoXYA9bZEgMUCr7An4qHYu",
+    "commit": "0166d7d",
+    "environment": "production",
+    "status": "READY",
+    "buildSeconds": 30,
+    "stagedEndpoints": {
+      "home": 200,
+      "stocks": 200,
+      "sectors": 200,
+      "crypto": 200,
+      "news": 200
+    },
+    "liveCalls": 60,
+    "earningsCalendarDays": 14,
+    "errorLogCheck": "Vercel error-level query for this deployment over previous 15 minutes returned no logs"
+  }
+}

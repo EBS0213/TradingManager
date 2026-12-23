@@ -1,0 +1,105 @@
+{
+  "checkedAt": "2026-10-21T08:11:48.141504+00:00",
+  "baseUrl": "http://127.0.0.1:3126",
+  "databaseEnvironmentUsed": false,
+  "paidAICalls": 0,
+  "sourceFilesRestoredAndSha1Verified": 27,
+  "unitTests": {
+    "command": "node --test tests/terminal-data.test.mjs tests/local-ai.test.mjs",
+    "passed": 8,
+    "failed": 0
+  },
+  "httpChecks": [
+    {
+      "path": "/api/terminal/market-data",
+      "method": "GET",
+      "status": 200,
+      "dataStatus": "delayed",
+      "source": "NAVER Finance",
+      "coverage": {
+        "available": 20,
+        "total": 22
+      },
+      "observedHistoryCount": {
+        "KOSPI": 390,
+        "KOSDAQ": 390
+      }
+    },
+    {
+      "path": "/api/terminal/news",
+      "method": "GET",
+      "status": 200,
+      "items": 40,
+      "sourceErrors": 0
+    },
+    {
+      "path": "/api/terminal/news?query=impossible-no-news-match-21026",
+      "method": "GET",
+      "status": 200,
+      "items": 0
+    },
+    {
+      "path": "/api/terminal/ai",
+      "method": "POST",
+      "status": 200,
+      "mode": "local",
+      "test": "local factual overview"
+    },
+    {
+      "path": "/api/terminal/ai",
+      "method": "POST",
+      "status": 401,
+      "test": "unauthenticated explicit paid AI"
+    },
+    {
+      "path": "/api/terminal/ai",
+      "method": "POST",
+      "status": 400,
+      "test": "untrusted system role"
+    },
+    {
+      "path": "/api/terminal/ai",
+      "method": "POST",
+      "status": 403,
+      "test": "cross-origin request"
+    },
+    {
+      "path": "/api/terminal/market-data",
+      "method": "POST",
+      "status": 403,
+      "test": "unauthenticated force refresh"
+    },
+    {
+      "path": "/api/terminal/seed-redis",
+      "method": "POST",
+      "status": 403,
+      "test": "unauthenticated seed"
+    },
+    {
+      "path": "/api/terminal/init-scheduler",
+      "method": "GET",
+      "status": 200,
+      "test": "request-driven cache, no permanent interval"
+    }
+  ],
+  "limitations": [
+    "No production database credentials loaded, so authenticated paid-AI quota integration was not exercised.",
+    "No paid AI provider request made.",
+    "S&P/TSX Comp and SWISS MKT source support unavailable; prices are null and labeled unavailable.",
+    "YTD, AVAT, and implied volatility are not fabricated; unavailable fields remain absent/null."
+  ],
+  "dailyHistoryCheck": {
+    "checkedAt": "2026-10-21T08:47:05.914670+00:00",
+    "endpoint": "/api/terminal/market-data?history=daily",
+    "httpStatus": 200,
+    "indicesWithDailyOHLC": 20,
+    "totalIndices": 22,
+    "maxRowsPerIndex": 110,
+    "granularity": "day",
+    "sessionDatesNotInventedTimestamps": true,
+    "openSessionsMarkedIncomplete": true,
+    "cacheTtlSeconds": 900,
+    "sourceConcurrencyLimit": 4,
+    "defaultEndpointDoesNotFetchDailyHistory": true
+  }
+}

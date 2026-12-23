@@ -15,7 +15,7 @@ export async function GET(request){
  const sql=await store(), {user,owner}=await identity(request), params=new URL(request.url).searchParams, id=params.get('id')
  if(id){
   if(!owner||! /^[a-f0-9-]{36}$/.test(id))return json({error:'질문을 찾을 수 없습니다.'},404)
-  const rows=await sql`SELECT id,status,answer,error,lease_until,created_at FROM tm_chat_job WHERE id=${id} AND owner=${owner} AND (user_id IS NOT NULL OR created_at>now()-interval '24 hours')`
+  const rows=await sql`SELECT id,status,answer,preview,error,lease_until,created_at FROM tm_chat_job WHERE id=${id} AND owner=${owner} AND (user_id IS NOT NULL OR created_at>now()-interval '24 hours')`
   if(!rows.length)return json({error:'질문을 찾을 수 없습니다.'},404)
   const row=rows[0]
   if((row.status==='running'&&Date.parse(row.lease_until)<Date.now())||(row.status==='queued'&&Date.parse(row.created_at)<Date.now()-1200000))return json({id,status:'error',error:'응답 시간이 초과되었습니다. 다시 질문해주세요.'})

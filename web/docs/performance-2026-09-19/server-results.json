@@ -1,0 +1,44 @@
+[
+  {
+    "fail": null,
+    "baselineMs": 660,
+    "candidateMs": 102,
+    "equal": true
+  },
+  {
+    "fail": "index",
+    "baselineMs": 405,
+    "candidateMs": 103,
+    "equal": true
+  },
+  {
+    "fail": "series",
+    "baselineMs": 609,
+    "candidateMs": 102,
+    "equal": true
+  },
+  {
+    "fail": "detail",
+    "baselineMs": 607,
+    "candidateMs": 103,
+    "equal": true
+  },
+  {
+    "fail": "world",
+    "baselineMs": 608,
+    "candidateMs": 101,
+    "equal": true
+  },
+  {
+    "fail": "sum",
+    "baselineMs": 608,
+    "candidateMs": 102,
+    "equal": true
+  },
+  {
+    "fail": "rise",
+    "baselineMs": 607,
+    "candidateMs": 101,
+    "equal": true
+  }
+]

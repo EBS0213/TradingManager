@@ -1,0 +1,202 @@
+[
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.359965,
+    "time_total": 0.361187,
+    "size_download": 2028,
+    "round": 1,
+    "endpoint": "home"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.284832,
+    "time_total": 1.190426,
+    "size_download": 262350,
+    "round": 1,
+    "endpoint": "view"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.259398,
+    "time_total": 0.260179,
+    "size_download": 66,
+    "round": 1,
+    "endpoint": "auth"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 13.628717,
+    "time_total": 13.629997,
+    "size_download": 4843,
+    "round": 1,
+    "endpoint": "market"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 2.852841,
+    "time_total": 4.108312,
+    "size_download": 532292,
+    "round": 1,
+    "endpoint": "latest"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.266615,
+    "time_total": 0.267453,
+    "size_download": 2028,
+    "round": 2,
+    "endpoint": "home"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.255843,
+    "time_total": 0.96594,
+    "size_download": 262397,
+    "round": 2,
+    "endpoint": "view"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.255355,
+    "time_total": 0.256321,
+    "size_download": 66,
+    "round": 2,
+    "endpoint": "auth"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 1.098424,
+    "time_total": 1.099894,
+    "size_download": 4820,
+    "round": 2,
+    "endpoint": "market"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 3.410783,
+    "time_total": 4.38693,
+    "size_download": 532363,
+    "round": 2,
+    "endpoint": "latest"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.256157,
+    "time_total": 0.256604,
+    "size_download": 2028,
+    "round": 3,
+    "endpoint": "home"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.26952,
+    "time_total": 1.003687,
+    "size_download": 262347,
+    "round": 3,
+    "endpoint": "view"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.247391,
+    "time_total": 0.248324,
+    "size_download": 66,
+    "round": 3,
+    "endpoint": "auth"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 1.132874,
+    "time_total": 1.13377,
+    "size_download": 4820,
+    "round": 3,
+    "endpoint": "market"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 3.017671,
+    "time_total": 3.924257,
+    "size_download": 532291,
+    "round": 3,
+    "endpoint": "latest"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.27068,
+    "time_total": 0.271734,
+    "size_download": 2028,
+    "round": 4,
+    "endpoint": "home"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.296915,
+    "time_total": 1.04505,
+    "size_download": 262347,
+    "round": 4,
+    "endpoint": "view"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.256749,
+    "time_total": 0.25738,
+    "size_download": 66,
+    "round": 4,
+    "endpoint": "auth"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 1.11467,
+    "time_total": 1.115612,
+    "size_download": 4820,
+    "round": 4,
+    "endpoint": "market"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 3.540485,
+    "time_total": 4.472878,
+    "size_download": 532512,
+    "round": 4,
+    "endpoint": "latest"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.263688,
+    "time_total": 0.264375,
+    "size_download": 2028,
+    "round": 5,
+    "endpoint": "home"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.260631,
+    "time_total": 0.632722,
+    "size_download": 262333,
+    "round": 5,
+    "endpoint": "view"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 0.327611,
+    "time_total": 0.328295,
+    "size_download": 66,
+    "round": 5,
+    "endpoint": "auth"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 1.132629,
+    "time_total": 1.134031,
+    "size_download": 4820,
+    "round": 5,
+    "endpoint": "market"
+  },
+  {
+    "http_code": 200,
+    "time_starttransfer": 3.270511,
+    "time_total": 5.013877,
+    "size_download": 532285,
+    "round": 5,
+    "endpoint": "latest"
+  }
+]

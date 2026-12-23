@@ -33,7 +33,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from screener import config, rules, report, watchlist          # noqa: E402
-from screener import us_data, us_details                       # noqa: E402
+from screener import us_data, us_details, us_sic               # noqa: E402
 
 
 def log(msg: str):
@@ -199,6 +199,14 @@ def main(argv) -> int:
     if '--details' in argv or '--then-details' in argv:
         us_details.update(uni, price_now=last_px)
     det = us_details.load()
+    #  업종코드(SIC)는 SEC 에서 따로 받습니다 — 상세 자료(Yahoo)에는 없습니다.
+    #  처음 한 번만 오래 걸리고(약 10분), 그 뒤에는 새 종목만 받습니다.
+    if '--no-fetch' not in argv or '--details' in argv:
+        try:
+            us_sic.update(sorted(tickers['code']))
+        except Exception as e:
+            log(f'   · 업종코드 받기 실패({e}) — 받아 둔 것으로 진행합니다')
+    det = us_sic.attach(det, tickers['code'])
     if len(det):
         det = us_details.with_marcap(det, last_px)
         got = int(det['marcap'].notna().sum())
@@ -338,7 +346,7 @@ def main(argv) -> int:
     payload = {
         'market': 'US',
         'stamp': (dt.datetime.now().strftime('%Y-%m-%d %H:%M')
-                  + (' 미국 스크리닝(정규장 관측값 반영)' if LIVE else ' 미국 스크리닝')),
+                  + (' 미국 스크리닝(장중 실시간)' if LIVE else ' 미국 스크리닝')),
         'result': report._rows_for_web(df, s),
         'heat': heat,
         'source': os.environ.get('RUN_SOURCE', 'us'),

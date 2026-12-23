@@ -20,7 +20,7 @@
 
 .monthTabs{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;padding:10px}
 .monthTabs button{padding:7px 2px}
-.monthNote{margin:0;padding:5px 10px 10px;color:#aaa;font-size:11px;line-height:1.6}
+.monthNote{margin:0;padding:5px 10px 10px;color:#cacaca;font-size:11px;line-height:1.6}
 @media(max-width:1200px){.monthTabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
 
 /* Monthly data scrolls inside a stable panel aligned with the left column. */
@@ -29,11 +29,12 @@
 .monthColumn>section>header,.monthColumn>section>.monthTabs,.monthColumn>section>.monthNote{flex-shrink:0}
 .monthColumn>section>div:has(>table){flex:1;min-height:0;max-height:none;overflow:auto}
 @media(min-width:1001px){
- :global(.fc-workspace):has(.columns){display:flex;flex-direction:column;min-height:100dvh}
+ :global(.fc-workspace):has(.columns){display:flex;flex-direction:column;height:100dvh;min-height:0;overflow:hidden}
  :global(.fc-content):has(.columns){display:flex;flex:1;min-height:0}
  :global(.fc-content)>div:has(.columns){display:flex;flex-direction:column;flex:1;min-width:0}
- .columns{flex:1}
- .column:first-child>section:last-child{flex:1}
+ .columns{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+ .column{min-height:0;overflow:auto;overscroll-behavior:contain}
+ .column>section{flex:none}
  .monthColumn>section{position:absolute;inset:0}
 }
 @media(max-width:1000px){.monthColumn>section{height:620px}.monthColumn{min-height:620px}}
@@ -44,4 +45,4 @@
 .columns table th button,.columns table th span{margin-inline:auto;text-align:center}
 .recordRow{cursor:pointer}.recordRow:hover{background:#21190e}
 .dialog{width:min(640px,calc(100vw - 32px));max-height:85dvh;overflow:auto;box-sizing:border-box;padding:20px;background:#101010;color:#eee;border:1px solid rgba(237,161,44,.4)}
-.dialog::backdrop{background:rgba(0,0,0,.7)}.dialog header{display:flex;align-items:center;justify-content:space-between;gap:16px}.dialog h2{font-size:17px;margin:0}.dialog h3{font-size:13px;color:#eda12c;margin-top:24px}.dialog button{background:#241b0e;color:#eee;border:1px solid rgba(237,161,44,.4);padding:6px 14px;cursor:pointer}.dialog p{font-size:12px;color:#aaa;line-height:1.6}.addForm{display:grid;gap:14px;margin-top:20px}.addForm label{display:grid;gap:6px;font-size:12px}.addForm input{height:36px;box-sizing:border-box;background:#090909;color:#eee;border:1px solid rgba(237,161,44,.3);padding:8px}.addForm button{width:76px;justify-self:start}.recordText{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.8}.recordSummary{display:flex;flex-wrap:wrap;gap:20px;font-size:12px}
+.dialog::backdrop{background:rgba(0,0,0,.7)}.dialog header{display:flex;align-items:center;justify-content:space-between;gap:16px}.dialog h2{font-size:17px;margin:0}.dialog h3{font-size:13px;color:#eda12c;margin-top:24px}.dialog button{background:#241b0e;color:#eee;border:1px solid rgba(237,161,44,.4);padding:6px 14px;cursor:pointer}.dialog p{font-size:12px;color:#cacaca;line-height:1.6}.addForm{display:grid;gap:14px;margin-top:20px}.addForm label{display:grid;gap:6px;font-size:12px}.addForm input{height:36px;box-sizing:border-box;background:#090909;color:#eee;border:1px solid rgba(237,161,44,.3);padding:8px}.addForm button{width:76px;justify-self:start}.recordText{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.8}.recordSummary{display:flex;flex-wrap:wrap;gap:20px;font-size:12px}

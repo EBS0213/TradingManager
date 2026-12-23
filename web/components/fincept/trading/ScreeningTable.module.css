@@ -12,8 +12,23 @@
 .table .name{display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis;text-align:center;margin-inline:auto;color:#f1b54f;background:none;border:0;padding:0;font-size:13px;font-weight:600}
 .sector{text-align:center!important;max-width:160px;overflow:hidden;text-overflow:ellipsis}.table .up{color:#35d7a2}.table .down{color:#f47786}.accent{color:#efb252}.value{color:#40bfd1}
 .checks{display:flex;gap:3px;justify-content:center}.checks span{display:inline-flex;align-items:center;justify-content:center;width:19px;height:22px;font-size:12px;border:1px solid var(--tm-panel-border,rgba(237,161,44,.28))}
-.checks .yes{color:#64dbaa;background:#123327;border-color:#235940}.checks .no{color:#ff9bab;background:#37171f;border-color:#6c303c}.checks .unknown{color:#999;background:#191919}
-.spark{display:block;margin-inline:auto}.growth{white-space:normal;min-width:95px;max-width:130px}.hint{padding:7px 10px;color:#aaa;font-size:11px;border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.18));background:#0e0e0e}
+.checks .yes{color:#64dbaa;background:#123327;border-color:#235940}.checks .no{color:#ff9bab;background:#37171f;border-color:#6c303c}.checks .unknown{color:#bdbdbd;background:#191919}
+.spark{display:block;margin-inline:auto}.growth{white-space:normal;min-width:95px;max-width:130px}.hint{padding:7px 10px;color:#cacaca;font-size:11px;border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.18));background:#0e0e0e}
 @media(max-width:760px){.table{min-width:1850px}.scroll{max-height:490px}.table th:first-child{min-width:135px;max-width:160px}.table .name{max-width:145px}.table th,.table td{padding:9px 7px}}
 
 .scroll{flex:1;min-height:0}
+/* 모든 열을 기본 창에서 보이게: 줄바꿈 금지, 업종은 종목명 아래 코드 줄에 말줄임으로 표시 */
+.table{min-width:0!important;width:100%;font-size:11px;table-layout:auto}
+.table th,.table td{padding:3px 5px!important;white-space:nowrap!important}
+.table thead th{height:28px!important}.table thead button{font-size:11px;white-space:nowrap}
+.table th:first-child{min-width:118px!important;max-width:150px!important;text-align:left;padding-left:8px!important}
+.table .name{display:inline-block;max-width:104px!important;font-size:12px;text-align:left;margin:0;vertical-align:middle}
+.badge{display:inline-block;margin-left:4px;padding:0 4px;font-style:normal;font-size:9px;line-height:14px;border:1px solid #235940;color:#35d7a2;border-radius:2px;vertical-align:middle}
+.badge.down{color:#f47786;border-color:#6c303c}
+.codeLine{max-width:140px;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.growth{min-width:0!important;max-width:none!important;white-space:nowrap!important}
+.table td>svg{width:56px!important;max-width:56px;height:22px!important}
+.checks{gap:1px}.checks span{width:11px;height:16px;font-size:9px}
+.table td:nth-child(n+8){font-size:10.5px}
+
+/* 전체 폭을 쓰므로 업종은 다시 한 칸으로, 편입은 한 칸 유지 */

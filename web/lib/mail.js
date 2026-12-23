@@ -4,8 +4,7 @@
 export async function sendMail({ to, subject, html }) {
   const key = process.env.RESEND_API_KEY
   if (!key) throw new Error('RESEND_API_KEY 환경변수가 없습니다.')
-  const from = process.env.MAIL_FROM
-  if (!from) throw new Error('본인의 MAIL_FROM 환경변수를 설정하세요.')
+  const from = process.env.MAIL_FROM || 'TradingManager 26 <hello@awakekor.com>'
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },

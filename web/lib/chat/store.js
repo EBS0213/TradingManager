@@ -9,6 +9,7 @@ export async function store(){
  await sql`CREATE TABLE IF NOT EXISTS tm_chat_worker (id text PRIMARY KEY, token_hash text UNIQUE NOT NULL, seen_at timestamptz, enabled boolean NOT NULL DEFAULT true)`
  await sql`CREATE TABLE IF NOT EXISTS tm_chat_job (id uuid PRIMARY KEY, owner text NOT NULL, question text NOT NULL, context jsonb NOT NULL, status text NOT NULL DEFAULT 'queued', slot int NOT NULL, answer text, error text, lease uuid, lease_until timestamptz, created_at timestamptz NOT NULL DEFAULT now(), finished_at timestamptz)`
  await sql`ALTER TABLE tm_chat_job ADD COLUMN IF NOT EXISTS user_id bigint REFERENCES screener_user(id) ON DELETE CASCADE`
+ await sql`ALTER TABLE tm_chat_job ADD COLUMN IF NOT EXISTS preview text`
  await sql`CREATE INDEX IF NOT EXISTS tm_chat_history ON tm_chat_job(owner,created_at DESC,id DESC)`
  await sql`CREATE UNIQUE INDEX IF NOT EXISTS tm_chat_slot ON tm_chat_job(slot) WHERE status IN ('queued','running')`
  await sql`CREATE UNIQUE INDEX IF NOT EXISTS tm_chat_owner_active ON tm_chat_job(owner) WHERE status IN ('queued','running')`

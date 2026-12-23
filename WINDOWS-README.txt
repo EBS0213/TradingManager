@@ -10,7 +10,7 @@ Personal records stay in data/postgres. Secrets stay in web/.env.local.
 Never upload these folders/files when sharing the program.
 
 The chatbot uses your local Ollama and model. No developer API keys are included.
-Report shell automation is optional and requires WSL on Windows; the main app does not.
+API keys are optional. See docs/API_KEYS.md (Korean) for what each value is and where to get it.
 
 This is an installation-script/source bundle, not a self-contained EXE.
 See README.md for Korean instructions and prerequisites.
