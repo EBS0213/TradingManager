@@ -356,8 +356,8 @@ def main(argv) -> int:
         json.dump(payload, f, ensure_ascii=False)
     log(f'저장 — {out}')
 
-    if '--no-push' not in argv:
-        push(payload)
+    if '--no-push' not in argv and not push(payload):
+        return 1
 
     log(f'끝 ({time.time() - t0:.0f}초)')
     return 0

@@ -1,3 +1,7 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "desktop"))
+from local_config import base_url
 """Public chat dependencies only; no local research server."""
 
 import json, math, subprocess
@@ -6,7 +10,7 @@ from datetime import date
 
 from urllib.request import Request, urlopen
 
-BASE='http://127.0.0.1:8766'
+BASE=base_url()
 
 def ollama(route, payload):
     if route=='chat':
@@ -21,7 +25,8 @@ def ollama(route, payload):
     with urlopen(req,timeout=600) as r: return json.load(r)
 
 def remote(path):
-    return json.loads(subprocess.check_output(['/usr/bin/curl','--fail','--silent','--show-error','--max-time','90',BASE+path],timeout=95))
+    with urlopen(BASE+path, timeout=90) as response:
+        return json.load(response)
 
 def number(x): return isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x)
 

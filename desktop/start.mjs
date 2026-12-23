@@ -1,8 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
+import {fileURLToPath} from 'node:url'
 import {spawnSync} from 'node:child_process'
-const root=path.resolve(new URL('..',import.meta.url).pathname)
+const root=fileURLToPath(new URL('..',import.meta.url))
 const domain=`gui/${process.getuid()}`
 const disabledList=spawnSync('launchctl',['print-disabled',domain],{encoding:'utf8'}).stdout||''
 const isDisabled=n=>new RegExp('"'+n.replace(/\./g,'\\.')+'" => disabled').test(disabledList)

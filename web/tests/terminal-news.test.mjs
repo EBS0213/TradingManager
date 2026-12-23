@@ -43,7 +43,7 @@ test('per-source caps retain publisher RSS and omit every Telegram channel at 17
   const filtered=await h.getTerminalNews('federal reserve')
   assert.equal(filtered.items.length,10)
   assert.ok(filtered.items.every(item=>item.source==='Federal Reserve'))
-  assert.equal(h.requests(),10,'search changes must not refetch the global and industry feeds')
+  assert.equal(h.requests(),h.GLOBAL_FEEDS.length+h.INDUSTRY_FEEDS.length,'search changes must not refetch the global and industry feeds')
 })
 test('global feed failures retain only that source as stale and never remove independent feeds',async()=>{
   const h=harness({domestic:[{title:'한국',url:'https://example.kr/a',source:'연합뉴스'}],feeds:{cnbc:`<rss>${article('CNBC')}</rss>`,federalreserve:`<rss>${article('Fed')}</rss>`}})
@@ -60,7 +60,7 @@ test('article lookup requires exact membership in the current cached catalog',as
   const h=harness({feeds:{cnbc:`<rss>${article('current')}</rss>`}})
   assert.equal((await h.findTerminalNewsItem('https://www.cnbc.com/current')).source,'CNBC')
   assert.equal(await h.findTerminalNewsItem('https://www.cnbc.com/not-in-feed'),null)
-  assert.equal(h.requests(),10)
+  assert.equal(h.requests(),h.GLOBAL_FEEDS.length+h.INDUSTRY_FEEDS.length)
 })
 
 test('sector classification covers Korean and English and permits overlapping industries',()=>{

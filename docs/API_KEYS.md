@@ -17,16 +17,24 @@
 
 ## 1. 먼저 설치하기
 
-키보다 설치가 먼저입니다. [README](../README.md)의 "macOS 설치"를 따라 `설치.command`를 실행하면 `web/.env.local` 파일이 자동으로 생깁니다. API 키는 이 파일에 넣습니다.
+키보다 설치가 먼저입니다. [README](../README.md)를 따라 macOS는 `Install-macOS.command`, Windows는 `Install-Windows.cmd`를 실행하면 `web/.env.local` 파일이 자동으로 생깁니다. API 키는 이 파일에 넣습니다.
 
-> **주의:** `web/.env.local`을 설치 전에 직접 만들지 마세요. 파일이 이미 있으면 설치 프로그램이 "기존 설치가 있습니다"라고 하고 멈춥니다. `web/.env.example`은 이름을 보여 주는 견본이니 복사해서 쓰지 마세요.
+> **주의:** `web/.env.local`을 설치 전에 직접 만들지 마세요. 설치 프로그램이 기존 설치로 판단하고 멈춥니다. `web/.env.example`은 이름을 보여 주는 견본이니 복사해서 쓰지 마세요.
 
 ## 2. 키를 넣는 방법
 
 저장소를 내려받은 폴더에서 파일을 엽니다.
 
+macOS 터미널:
+
 ```sh
 open -e web/.env.local
+```
+
+Windows 명령 프롬프트:
+
+```bat
+notepad web\.env.local
 ```
 
 파일 맨 아래에 다음 줄을 붙여 넣고, 발급받은 키를 큰따옴표 안에 적습니다. 쓰지 않을 항목은 `""` 그대로 두면 됩니다.
@@ -48,7 +56,7 @@ BRIEF_MODEL=""
 - 같은 이름을 두 번 적지 않습니다.
 - 이 파일은 다른 사람에게 보내거나 GitHub에 올리지 않습니다.
 
-저장한 뒤 아래를 실행하면 새 값이 적용됩니다.
+저장한 뒤 프로그램을 다시 시작하면 새 값이 적용됩니다. Windows에서는 실행 창에서 `Ctrl+C`로 종료하고 `Start-Windows.cmd`를 다시 실행하세요. macOS에서는 아래를 실행합니다.
 
 ```sh
 launchctl kickstart -k gui/$(id -u)/com.tm26.local.web
@@ -118,31 +126,36 @@ launchctl kickstart -k gui/$(id -u)/com.tm26.local.web
 
 ## 5. 자료 채우기
 
-처음 설치하면 저장된 자료가 비어 있고, 수집 작업은 자동으로 예약되지 않습니다. 저장소 폴더에서 한 번 준비합니다.
+한국·미국 스크리너는 프로그램이 켜져 있는 동안 자동으로 수집합니다. 아래 자료는 자동으로 예약되지 않으므로 프로그램을 켜 둔 상태에서 필요할 때 직접 실행하세요.
+
+| 작업 | 내용 | 필요한 값 |
+|---|---|---|
+| `macro` | 경제지표 | `FRED_API_KEY`, `ECOS_API_KEY` |
+| `buffett` | 버핏지수 | `FRED_API_KEY` |
+| `corpmap` | 한국 기업 코드 (`financials`보다 먼저) | `DART_KEY` |
+| `financials` | 한국 기업 재무 | `DART_KEY` |
+| `news` | 뉴스 | 없음 |
+
+macOS:
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install -r screener/requirements.txt
+.venv/bin/python desktop/run-task.py macro
 ```
 
-그다음 필요한 작업을 실행합니다.
+Windows:
 
-```sh
-.venv/bin/python desktop/run-task.py macro        # 경제지표 (FRED, ECOS)
-.venv/bin/python desktop/run-task.py buffett      # 버핏지수 (FRED)
-.venv/bin/python desktop/run-task.py corpmap      # 한국 기업 코드 (DART, financials보다 먼저)
-.venv/bin/python desktop/run-task.py financials   # 한국 기업 재무 (DART)
-.venv/bin/python desktop/run-task.py news         # 뉴스
+```bat
+.venv\Scripts\python.exe desktop\run-task.py macro
 ```
 
 AI 챗봇은 API 키가 필요 없습니다. README의 "AI 챗봇과 비용"을 따라 실행하세요.
 
 ## 6. 안 될 때
 
-- **"기존 설치가 있습니다"**: 설치 전에 `web/.env.local`을 만든 경우입니다. 이 프로그램을 설치한 적이 없다면 그 파일을 다른 곳으로 옮기고 다시 설치하세요.
+- **설치가 기존 설정 때문에 멈춤**: 설치 전에 `web/.env.local`을 만든 경우입니다. 이 프로그램을 설치한 적이 없다면 그 파일을 다른 곳으로 옮기고 다시 설치하세요.
 - **`JSONDecodeError`**: `web/.env.local`의 값 중 큰따옴표가 빠진 줄이 있습니다.
 - **"DART_KEY 가 필요합니다"**: `DART_KEY`가 비어 있습니다.
-- **키를 넣었는데 그대로임**: 2번의 `launchctl` 명령으로 다시 시작했는지 확인하세요.
+- **키를 넣었는데 그대로임**: 2번의 방법으로 프로그램을 다시 시작했는지 확인하세요.
 
 `workers/news`의 `industry_brief_doc.py`, `send_cards_once.py`, `single_doc_test.py`는 제작자 컴퓨터의 다른 프로그램에 의존하므로 그대로는 실행되지 않습니다. 원래 있던 텔레그램 방 번호는 `여기에_방번호_입력`으로 바꿔 두었습니다. `industry_brief.py`를 쓰려면 본인 방 번호를 `TM26_BRIEF_CHAT` 환경변수로 지정하세요.
 

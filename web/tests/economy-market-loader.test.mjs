@@ -12,11 +12,13 @@ const {getMarketEconomy} = await import(`data:text/javascript;base64,${Buffer.fr
 test('public commodity categories share the four-request ceiling and failed categories stay unavailable',async()=>{
   const originalFetch = globalThis.fetch
   const requests = []
-  let active = 0, maximum = 0
+  let active = 0, maximum = 0, overlay = 0
   globalThis.fetch = async (url,options) => {
-    requests.push(String(url))
+    if(!String(url).includes('query1.finance.yahoo.com'))requests.push(String(url))
     assert.ok(options.signal instanceof AbortSignal)
     assert.equal(options.cache,'no-store')
+    // The Yahoo intraday overlay is a separate fixed set of nine futures.
+    if(String(url).includes('query1.finance.yahoo.com')){overlay++;return new Response('unavailable',{status:503})}
     active++; maximum=Math.max(maximum,active)
     await new Promise(resolve=>setTimeout(resolve,5))
     active--
@@ -35,6 +37,7 @@ test('public commodity categories share the four-request ceiling and failed cate
     assert.equal(requests.length,7)
     assert.equal(new Set(requests).size,7)
     assert.equal(maximum,4)
+    assert.equal(overlay,9)
     assert.equal(result.series.find(r=>r.id==='NAVER:SIcv1').value,56.91)
     assert.equal(result.series.find(r=>r.id==='NAVER:HGcv1').value,6.516)
     assert.equal(result.series.find(r=>r.id==='NAVER:NGcv1').value,2.79)
