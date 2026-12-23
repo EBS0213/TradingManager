@@ -68,3 +68,4 @@
 @media(min-width:1500px){.callSplit{grid-template-columns:340px minmax(0,1fr)}}
 @media(max-width:760px){.callSplit,.calendarSplit{grid-template-columns:minmax(0,1fr)}.callList{max-height:270px}.postList{max-height:180px}.detailScroll{min-height:200px;max-height:none;overflow:visible}.detail{padding:12px}.dateList{display:flex;max-height:none;overflow-x:auto}.dateItem{flex:0 0 145px;flex-direction:column;gap:6px;border-left:0;border-bottom:2px solid transparent}.dateItem[aria-pressed=true]{border-bottom-color:#f0ad4e}.earningsTable{max-height:470px}.detailHeader h2{font-size:20px}.toolbar{gap:8px}.searchLabel{flex-wrap:wrap}.footer{align-items:flex-start}.calendarNote{padding:0 8px}}
 @media(prefers-reduced-motion:reduce){.root *{scroll-behavior:auto}}
+@media(min-width:1001px){.listItem{padding:5px 9px}.listMeta{margin-top:1px}.listHeadline{margin-top:2px;line-height:1.4}.dateItem{padding:6px 9px}}

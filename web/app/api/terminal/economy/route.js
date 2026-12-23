@@ -7,7 +7,7 @@ export const dynamic='force-dynamic'
 export const maxDuration=60
 const COUNTRIES=new Set(['USA','KOR','JPN','CHN','DEU','GBR','IND','CAN','FRA','AUS','BRA','WLD'])
 const HOUR=3600000
-const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':status===200?'public, max-age=0, s-maxage=300, stale-while-revalidate=600':'no-store'}})
+const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':status===200?'public, max-age=0, s-maxage=60, stale-while-revalidate=120':'no-store'}})
 
 function connectors(data) {
   const observations=data.series||[]

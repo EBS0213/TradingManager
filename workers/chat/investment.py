@@ -99,7 +99,7 @@ def dcf(cashflows,discount_rate,terminal_growth,net_debt,shares):
 
 INDUSTRY_ARCHIVE=ROOT/'data/industry-news/archive.jsonl'
 NEWS_INTENT=re.compile(r'뉴스|기사|발언|인터뷰|강연|특강|대담|CEO|회장|반도체|자동차|정유|에너지|영향|수혜|악재|최태원|젠슨|리사.?수|정의선|머스크|나세르|우즈|HBM|OPEC',re.I)
-SECTOR_LABELS={'semiconductor':'반도체 semiconductor','automotive':'자동차 automotive','energy':'에너지 정유 energy oil'}
+SECTOR_LABELS={'semiconductor':'반도체 semiconductor','automotive':'자동차 automotive','refining':'정유 화학 refining oil chemicals','renewable':'신재생 renewable energy','telecom':'통신 telecom','space':'우주 space','finance':'금융시장 financial markets'}
 COMPANY_SYMBOLS={'Nvidia':['NVDA'],'AMD':['AMD'],'TSMC':['TSM'],'Micron':['MU'],'삼성전자':['005930'],'SK하이닉스·SK':['000660','034730'],'현대차·기아':['005380','000270'],'Tesla':['TSLA'],'Toyota':['TM'],'ExxonMobil':['XOM'],'Chevron':['CVX'],'Shell':['SHEL'],'Saudi Aramco':['2222.SR']}
 
 def collect_industry(con):

@@ -156,6 +156,13 @@ def cik_map() -> dict:
         if t and c is not None:
             out[t] = int(c)
     log(f'종목-CIK 대응표 {len(out):,}개')
+    # 업종코드(us_sic)도 이 표를 씁니다 — 두 번 받지 않게 적어 둡니다
+    try:
+        sys.path.insert(0, BASE)
+        from screener.us_sic import save_ciks
+        save_ciks(out)
+    except Exception as e:
+        log(f'   · 대응표를 적어 두지 못했습니다({e})')
     return out
 
 

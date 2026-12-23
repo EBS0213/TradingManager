@@ -19,6 +19,6 @@ TM26 컨퍼런스콜 운영 변경 — 2026-11-04
 재시도: 원문 구조/404 오류는 하루 보류, 일시적 오류는 점진적 간격 적용.
 동일한 발송 준비 오류는 자료 수정 또는 하루 경과 시 재시도.
 
-공통 런타임: /Users/junsungkim/dev/tm26-runtime/call_runtime.py
-백업: /Users/junsungkim/dev/tm26-call-efficiency-backup-20261104
-적용 소스: /Users/junsungkim/dev/tm26-call-efficiency-20261104
+공통 런타임: /Users/YOUR_NAME/dev/tm26-runtime/call_runtime.py
+백업: /Users/YOUR_NAME/dev/tm26-call-efficiency-backup-20261104
+적용 소스: /Users/YOUR_NAME/dev/tm26-call-efficiency-20261104

@@ -19,11 +19,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let edit=NSMenuItem(title:"편집",action:nil,keyEquivalent:"");menu.addItem(edit)
         let editMenu=NSMenu(title:"편집");edit.submenu=editMenu
         for (name,action,key) in [("복사","copy:","c"),("붙여넣기","paste:","v"),("전체 선택","selectAll:","a")] {editMenu.addItem(withTitle:name,action:Selector(action),keyEquivalent:key)}
+        let view=NSMenuItem(title:"보기",action:nil,keyEquivalent:"");menu.addItem(view)
+        let viewMenu=NSMenu(title:"보기");view.submenu=viewMenu
+        for (name,action,key) in [("확대","zoomIn","+"),("축소","zoomOut","-"),("기본 배율(100%)","zoomReset","0")] {let item=viewMenu.addItem(withTitle:name,action:Selector(action),keyEquivalent:key);item.target=self}
         NSApp.mainMenu=menu
         window=NSWindow(contentRect:NSRect(x:0,y:0,width:1440,height:920),styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
         window.title="TradingManager";window.minSize=NSSize(width:980,height:640);window.center()
         web=WKWebView(frame:window.contentView!.bounds);web.autoresizingMask=[.width,.height];web.navigationDelegate=self
-        window.contentView=web;window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true)
+        // 작은 화면(맥북)에서 잘리지 않게 기본 100%, 보기 메뉴(Cmd +/-/0)로 조절하며 마지막 배율을 기억한다.
+        let savedZoom=UserDefaults.standard.double(forKey:"pageZoomV2");web.pageZoom=savedZoom>0 ? savedZoom : 1.0
+        window.collectionBehavior=[.fullScreenPrimary];let host=NSView(frame:window.contentView!.bounds);host.autoresizingMask=[.width,.height];web.translatesAutoresizingMaskIntoConstraints=false;host.addSubview(web);window.contentView=host
+        // 노치가 있는 맥북 전체 화면에서 화면 위쪽이 가려지지 않도록 안전 영역(contentLayoutGuide) 안에 웹을 둔다.
+        if let guide=window.contentLayoutGuide as? NSLayoutGuide{NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:guide.topAnchor),web.bottomAnchor.constraint(equalTo:host.bottomAnchor),web.leadingAnchor.constraint(equalTo:host.leadingAnchor),web.trailingAnchor.constraint(equalTo:host.trailingAnchor)])}else{NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:host.topAnchor),web.bottomAnchor.constraint(equalTo:host.bottomAnchor),web.leadingAnchor.constraint(equalTo:host.leadingAnchor),web.trailingAnchor.constraint(equalTo:host.trailingAnchor)])}
+        window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true)
+        // 실행하면 전체 화면으로 연다. 초록 버튼 또는 Ctrl+Cmd+F로 빠져나올 수 있다.
+        DispatchQueue.main.async{ if !self.window.styleMask.contains(.fullScreen){self.window.toggleFullScreen(nil)} }
         guard let path=Bundle.main.path(forResource:"LocalConfig",ofType:"json"),let data=try? Data(contentsOf:URL(fileURLWithPath:path)),let config=(try? JSONSerialization.jsonObject(with:data)) as? [String:String],let project=config["root"] else {fail("프로그램 설치 경로를 확인할 수 없습니다.");return}
         root=project
         guard let source=try? String(contentsOfFile:root+"/web/.env.local",encoding:.utf8) else {fail("설정 파일이 없습니다. 설치 프로그램을 먼저 실행해 주세요.");return}
@@ -42,6 +52,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             catch{DispatchQueue.main.async{self.fail("시작 도구를 실행하지 못했습니다.")}}
         }
     }
+    func setZoom(_ v:Double){let z=min(max(v,0.5),1.5);web.pageZoom=z;UserDefaults.standard.set(z,forKey:"pageZoomV2")}
+    @objc func zoomIn(){setZoom(web.pageZoom+0.05)}
+    @objc func zoomOut(){setZoom(web.pageZoom-0.05)}
+    @objc func zoomReset(){setZoom(1.0)}
     func poll(){
         attempts+=1
         launcherSession.dataTask(with:URL(string:"http://127.0.0.1:8766/api/local/status")!){data,response,error in

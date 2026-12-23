@@ -4,7 +4,7 @@ import css from './ScreeningTable.module.css';
 export {css as screeningStyles};
 
 const conditions=['현재가 > 150·200일선','150일선 > 200일선','200일선 상승','50일선 > 150·200일선','현재가 > 50일선','52주 저점 대비 +30% 이상','52주 고점 대비 -25% 이내','RS 70 이상'];
-const cols=[['종목명','종목'],['업종','업종'],['잔류일','편입'],['종합점수','점수'],['RS','RS'],['','30일 추이'],['현재가','현재가 · 등락률'],['52주최고','52주 최고가'],['피벗가격','피벗 · 이격률'],['','추세 단계'],['거래대금','거래대금'],['최근거래량_비율','거래량 ×'],['','거래량 5일'],['UD비율','자금흐름 U/D'],['수급판정','수급'],['EPS증가율','EPS 성장'],['매출증가율','매출 성장'],['통과개수','8개 조건 ①~⑧']] as const;
+const cols=[['종목명','종목'],['종합점수','점수'],['RS','RS'],['','30일 추이'],['현재가','현재가'],['52주최고','52주 고가'],['피벗가격','피벗'],['','추세'],['거래대금','거래대금'],['최근거래량_비율','거래량'],['','5일량'],['UD비율','U/D'],['수급판정','수급'],['EPS증가율','EPS'],['매출증가율','매출'],['통과개수','8조건']] as const;
 const sign=(v:unknown)=>num(v)===null?'':Number(v)>0?css.up:Number(v)<0?css.down:'';
 const numbers=(v:unknown)=>(Array.isArray(v)?v:typeof v==='string'?v.split('|'):[]).map(num).filter((n):n is number=>n!==null);
 function Spark({row,volume=false}:{row:Row;volume?:boolean}){
@@ -28,14 +28,12 @@ function Phase({row,stamp,status}:{row?:Row;stamp?:string;status:string}){
  const stay=num(row.stay),checks=num(row.nCk),ok=num(row.nOk);
  return <td title={`셋업 판정 ${stamp||'기준일 미제공'}`}><span className={state==='setup'||state==='bo_ok'?css.up:state==='bo_fail'?css.down:css.accent}>{label}</span>{checks!==null&&checks>0&&<small>필수 {fmt(ok,0)}/{fmt(checks,0)}</small>}{stay!==null&&<small>{stay>=13?'추세 후반':stay<=3?'추세 초기':''} · {stay+1}일째</small>}</td>;
 }
-export default function ScreeningTable({rows,selected,market,onSelect,setupRows=[],setupStamp,setupStatus,sortKey,ascending,onSort}:{rows:Row[];selected?:Row;market:'KR'|'US';onSelect:(code:string)=>void;setupRows?:Row[];setupStamp?:string;setupStatus:string;sortKey:string;ascending:boolean;onSort:(key:string)=>void}){
+export default function ScreeningTable({rows,selected,market,onSelect,setupRows=[],setupStamp,setupStatus,sortKey,ascending,onSort,onOpen,wide=false}:{onOpen?:(code:string)=>void;wide?:boolean;rows:Row[];selected?:Row;market:'KR'|'US';onSelect:(code:string)=>void;setupRows?:Row[];setupStamp?:string;setupStatus:string;sortKey:string;ascending:boolean;onSort:(key:string)=>void}){
  const setups=new Map(setupRows.map(r=>[text(r.code).toUpperCase(),r]));
- return <><div className={css.scroll} role="region" aria-label="스크리닝 전체 판단 항목" tabIndex={0}><table className={css.table}><thead><tr>{cols.map(([originalKey,label],i)=>{const key=market==='US'&&i===14?'거래대금20일':originalKey;return <th key={label} scope="col" aria-sort={key&&sortKey===key?(ascending?'ascending':'descending'):undefined}>{key?<button onClick={()=>onSort(key)}>{market==='US'&&i===14?'20일 평균 거래대금':label}{sortKey===key?(ascending?' ↑':' ↓'):''}</button>:label}</th>;})}</tr></thead><tbody>{rows.map(r=>{
+ return <><div className={css.scroll} role="region" aria-label="스크리닝 전체 판단 항목" tabIndex={0}><table className={css.table}><thead><tr>{cols.map(([originalKey,label],i)=>{const key=market==='US'&&i===12?'거래대금20일':originalKey;return <th key={label} scope="col" aria-sort={key&&sortKey===key?(ascending?'ascending':'descending'):undefined}>{key?<button onClick={()=>onSort(key)}>{market==='US'&&i===12?'20일 거래대금':label}{sortKey===key?(ascending?' ↑':' ↓'):''}</button>:label}</th>;})}</tr></thead><tbody>{rows.map(r=>{
  const price=num(r['현재가']),high=num(r['52주최고'])??num(r.hi52),pivot=num(r['피벗가격']),gap=num(r['피벗대비이격'])??(price!==null&&pivot!==null&&pivot>0?price/pivot-1:null),amt=num(r['거래대금']),average=num(r['거래대금20일']),supply=text(r['수급판정']);
- return <tr key={text(r['코드'])} className={r===selected?css.selected:''}>
- <th scope="row"><button className={css.name} onClick={()=>onSelect(text(r['코드']))}>{text(r['종목명'])||text(r['코드'])}</button><small>{text(r['코드'])} · {text(r['시장'])||market}</small></th>
- <td className={css.sector} title={text(r['주요제품'])}>{text(r['업종'])||'—'}</td>
- <td><span className={text(r['편입상태'])==='NEW'?css.up:''}>{text(r['편입상태'])==='NEW'?'NEW':text(r['편입상태'])==='DOWN'?'DOWN':num(r['잔류일'])!==null?fmt(r['잔류일'],0)+'일':'—'}</span></td>
+ return <tr key={text(r['코드'])} className={r===selected?css.selected:''} onClick={()=>onSelect(text(r['코드']))} style={{cursor:'pointer'}}>
+ <th scope="row"><button className={css.name} title="종목 상세 페이지로 이동" onClick={e=>{e.stopPropagation();(onOpen||onSelect)(text(r['코드']))}}>{text(r['종목명'])||text(r['코드'])}</button>{text(r['편입상태'])==='NEW'?<em className={css.badge}>N</em>:text(r['편입상태'])==='DOWN'?<em className={css.badge+' '+css.down}>D</em>:null}<small className={css.codeLine} title={`${text(r['코드'])} · ${text(r['업종'])||'업종 미분류'}${text(r['주요제품'])?' · '+text(r['주요제품']):''}${num(r['잔류일'])!==null?' · 편입 '+fmt(r['잔류일'],0)+'일':''}`}>{text(r['코드'])} · {text(r['업종'])||text(r['시장'])||market}</small></th>
  <td className={css.accent} title={text(r['감점사유'])}>{fmt(r['종합점수'],1)}{num(r['감점'])!==null&&Number(r['감점'])>0&&<small>감점 −{fmt(r['감점'],1)}</small>}</td>
  <td className={css.value}>{fmt(r.RS,0)}</td><td><Spark row={r}/></td>
  <td>{fmt(price)}<small className={sign(r['등락률'])}>{percent(r['등락률'],true)}</small></td>

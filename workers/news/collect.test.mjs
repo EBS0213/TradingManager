@@ -5,8 +5,8 @@ import {SEARCH_FEEDS,parseFeed,mergeRows,trustedRow} from './collect.mjs'
 import {publisherUrl} from './enrich.mjs'
 
 test('every industry has domestic and foreign news and leadership searches',()=>{
-  assert.equal(SEARCH_FEEDS.length,12)
-  for(const sector of ['semiconductor','automotive','energy'])for(const market of ['KR','GLOBAL'])for(const kind of ['news','leadership'])assert.ok(SEARCH_FEEDS.some(feed=>feed.sector===sector&&feed.market===market&&feed.kind===kind))
+  assert.equal(SEARCH_FEEDS.length,98)
+  for(const sector of ['semiconductor','automotive','refining','renewable','telecom','space','finance'])for(const market of ['KR','GLOBAL'])for(const kind of ['news','leadership'])assert.ok(SEARCH_FEEDS.some(feed=>feed.sector===sector&&feed.market===market&&feed.kind===kind))
 })
 test('leadership includes lectures and CEO comments while excluding unrelated personal stories',()=>{
   for(const title of ['최태원 서울대 특강…AI 시대 경제 변화 강조','Nvidia CEO says demand will grow','TC Energy to unveil expansion plan, CEO says'])assert.equal(annotateNews({title}).kind,'leadership',title)

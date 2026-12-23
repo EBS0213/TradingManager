@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useRestoredView, useSavedView } from "../app/HistoryView";
 import CallTranscript from "./CallTranscript";
 import { CallDetail, getCalls } from "./ResearchDesk";
 import styles from "./ResearchWorkspace.module.css";
@@ -45,32 +46,35 @@ function ReportBody({body,title}:{body:string;title:string}){
 }
 
 export default function ResearchWorkspace({initialTab="report",postId,conferenceOnly=false,archiveOnly=false,onNavigate}:Props){
-  const [reportCountry,setReportCountry]=useState<"kr"|"us">("kr");
-  const [tab,setTab]=useState<Tab>(initialTab),[input,setInput]=useState(""),[search,setSearch]=useState(""),[page,setPage]=useState(1),[selectedId,setSelectedId]=useState(postId||0),[selectedCall,setSelectedCall]=useState("");
-  const [callView,setCallView]=useState<"en"|"ko"|"summary">("en");
-  useEffect(()=>{const timer=setTimeout(()=>{setSearch(input.trim());setPage(1);},250);return()=>clearTimeout(timer);},[input]);
+  const viewKey=conferenceOnly?(archiveOnly?"archive":"calls"):"research";
+  const restored=useRestoredView<{reportCountry:"kr"|"us";tab:Tab;search:string;page:number;selectedId:number;selectedCall:string;callView:"en"|"ko"|"summary"}>(viewKey);
+  const [reportCountry,setReportCountry]=useState<"kr"|"us">(restored?.reportCountry??"kr");
+  const [tab,setTab]=useState<Tab>(restored?.tab??initialTab),[input,setInput]=useState(restored?.search??""),[search,setSearch]=useState(restored?.search??""),[page,setPage]=useState(restored?.page??1),[selectedId,setSelectedId]=useState(restored?.selectedId??(postId||0)),[selectedCall,setSelectedCall]=useState(restored?.selectedCall??"");
+  const [callView,setCallView]=useState<"en"|"ko"|"summary">(restored?.callView??"en");
+  const step=useSavedView(viewKey,{reportCountry,tab,search,page,selectedId,selectedCall,callView});
+  useEffect(()=>{const timer=setTimeout(()=>{if(input.trim()===search)return;setSearch(input.trim());setPage(1);},250);return()=>clearTimeout(timer);},[input,search]);
   const posts=useQuery({queryKey:["fincept","research",tab,page,search,reportCountry],enabled:tab!=="calls",queryFn:({signal})=>json<Posts>(`/api/board?${new URLSearchParams({cat:tab,page:String(page),q:search,...(tab==="report"?{country:reportCountry}:{})})}`,signal),staleTime:60000,retry:1});
   const calls=useQuery({queryKey:["fincept","research","calls",archiveOnly,page,search],enabled:tab==="calls",queryFn:({signal})=>getCalls(signal,archiveOnly?{page,search}:undefined),staleTime:15000,refetchInterval:15000,retry:1});
   const postItems=posts.data?.posts||EMPTY_POSTS;
   const id=selectedId||postItems[0]?.id||0;
   const detail=useQuery({queryKey:["fincept","research","post",id],enabled:tab!=="calls"&&id>0,queryFn:({signal})=>json<Detail>(`/api/board/${id}`,signal),staleTime:60000,retry:1});
-  useEffect(()=>{if(!postId||detail.data?.post.id!==postId)return;const post=detail.data.post;if(post.cat==="strategy")setTab("strategy");else if(post.cat==="report")setReportCountry(/\([A-Za-z][A-Za-z0-9.\-]*\)/.test(post.title)?"us":"kr");},[postId,detail.data?.post]);
+  useEffect(()=>{if(restored||!postId||detail.data?.post.id!==postId)return;const post=detail.data.post;if(post.cat==="strategy")setTab("strategy");else if(post.cat==="report")setReportCountry(/\([A-Za-z][A-Za-z0-9.\-]*\)/.test(post.title)?"us":"kr");},[restored,postId,detail.data?.post]);
   const callItems=useMemo(()=>archiveOnly?calls.data?.items||[]:calls.data?.items.filter(item=>`${item.code} ${item.name} ${item.quarter} ${item.headline}`.toLowerCase().includes(search.toLowerCase()))||[],[archiveOnly,calls.data,search]);
   useEffect(()=>{if(!selectedCall&&callItems[0])setSelectedCall(`${callItems[0].code}:${callItems[0].quarter}`);},[selectedCall,callItems]);
   const call=callItems.find(item=>`${item.code}:${item.quarter}`===selectedCall)||callItems[0];
   const ingestion=calls.data?.ingestion;
   const processing=ingestion&&Date.now()-Date.parse(ingestion.updatedAt)<3*60*60*1000&&["collecting","translating","summarizing","waiting"].includes(ingestion.stage)?ingestion:null;
   const progressLabel=processing?`${processing.code} · ${processing.stage==="waiting"?"사용량 한도 해제 대기":processing.stage==="collecting"?"최신 원문 수집 중":processing.stage==="translating"?`한국어 전문 준비 중 (${processing.completed}/${processing.total})`:"정리본 준비 중"}`:"";
-  const changeTab=(next:Tab)=>{setTab(next);setPage(1);setSelectedId(0);setSelectedCall("");setInput("");setSearch("");};
+  const changeTab=(next:Tab)=>{if(next!==tab)step();setTab(next);setPage(1);setSelectedId(0);setSelectedCall("");setInput("");setSearch("");};
   const loading=tab==="calls"?calls.isPending:posts.isPending;
   const error=tab==="calls"?calls.error:posts.error;
   return <div className={`${styles.root}${conferenceOnly?` ${styles.conferenceRoot}`:""}`}>
     <div className={styles.toolbar}>{!conferenceOnly?<div className={styles.tabs} role="tablist" aria-label="리서치 유형">{tabs.map(([value,label])=><button key={value} type="button" role="tab" aria-selected={tab===value} onClick={()=>changeTab(value)}>{label}</button>)}</div>:null}<input type="search" aria-label={conferenceOnly?"컨퍼런스콜 검색":"리서치 제목 검색"} placeholder={tab==="calls"?"기업 · 티커 · 분기 검색":"리서치 제목 검색"} value={input} onChange={e=>{setInput(e.target.value);setSelectedId(0);}}/>{tab==="report"&&posts.data?.canWrite?<button type="button" onClick={()=>onNavigate("board")}>작성·관리</button>:null}<button type="button" onClick={()=>{if(tab==="calls")void calls.refetch();else{void posts.refetch();void detail.refetch();}}}>새로고침</button></div>
-    {tab==="report"?<div className={styles.tabs} role="tablist" aria-label="기업 보고서 국가">{([["kr","한국"],["us","미국"]] as const).map(([scope,label])=><button key={scope} type="button" role="tab" aria-selected={reportCountry===scope} onClick={()=>{setReportCountry(scope);setPage(1);setSelectedId(0);}}>{label}</button>)}</div>:null}
+    {tab==="report"?<div className={styles.tabs} role="tablist" aria-label="기업 보고서 국가">{([["kr","한국"],["us","미국"]] as const).map(([scope,label])=><button key={scope} type="button" role="tab" aria-selected={reportCountry===scope} onClick={()=>{if(scope!==reportCountry)step();setReportCountry(scope);setPage(1);setSelectedId(0);}}>{label}</button>)}</div>:null}
     {tab==="calls"&&processing?<p className={styles.ingestion} role="status">{processing.totalCalls?`이번 수집 ${processing.totalCalls}건 · 완료 ${processing.completedCalls||0}건 · 대기 ${Math.max(0,processing.totalCalls-(processing.completedCalls||0)-(processing.failedCalls||0))}건${processing.failedCalls?` · 보류 ${processing.failedCalls}건`:""} | `:""}{progressLabel} · 완성되면 자동으로 표시됩니다.</p>:null}
     <div className={styles.split}>
       <aside className={styles.listPanel} aria-label={conferenceOnly?"컨퍼런스콜 목록":"리서치 제목 목록"}><div className={styles.panelHead}><strong>{tab==="calls"?(archiveOnly?"아카이브":"컨퍼런스콜") :tabs.find(([value])=>value===tab)?.[1]}</strong><span>{tab==="calls"?(archiveOnly?calls.data?.total??"—":callItems.length):posts.data?.total??"—"}편</span></div>
-        <div className={styles.list}>{loading?<p className={styles.empty}>목록을 불러오는 중…</p>:error?<p className={styles.empty} role="alert">{error.message}</p>:tab==="calls"?callItems.length?callItems.map(item=><button type="button" key={`${item.code}:${item.quarter}`} aria-pressed={call===item} onClick={()=>setSelectedCall(`${item.code}:${item.quarter}`)}>{item.name||item.code} ({item.code}) · {item.quarter} · {item.date||"날짜 미기재"}</button>):<p className={styles.empty}>검색된 컨퍼런스콜이 없습니다.</p>:postItems.length?postItems.map(post=><button type="button" key={post.id} aria-pressed={id===post.id} onClick={()=>onNavigate(`research/${post.id}`)}>{post.title}{tab==="report"?<small className={styles.reportMeta}>기준일 {post.report_date||"미확인"}{! /\([0-9]{6}\)|\([A-Za-z][A-Za-z0-9.\-]*\)/.test(post.title)?" · 분류 미확인":""}</small>:null}</button>):<p className={styles.empty}>검색된 리서치가 없습니다.</p>}</div>
+        <div className={styles.list}>{loading?<p className={styles.empty}>목록을 불러오는 중…</p>:error?<p className={styles.empty} role="alert">{error.message}</p>:tab==="calls"?callItems.length?callItems.map(item=><button type="button" key={`${item.code}:${item.quarter}`} aria-pressed={call===item} onClick={()=>{if(call!==item)step();setSelectedCall(`${item.code}:${item.quarter}`);}}>{item.name||item.code} ({item.code}) · {item.quarter} · {item.date||"날짜 미기재"}</button>):<p className={styles.empty}>검색된 컨퍼런스콜이 없습니다.</p>:postItems.length?postItems.map(post=><button type="button" key={post.id} aria-pressed={id===post.id} onClick={()=>onNavigate(`research/${post.id}`)}>{post.title}{tab==="report"?<small className={styles.reportMeta}>기준일 {post.report_date||"미확인"}{! /\([0-9]{6}\)|\([A-Za-z][A-Za-z0-9.\-]*\)/.test(post.title)?" · 분류 미확인":""}</small>:null}</button>):<p className={styles.empty}>검색된 리서치가 없습니다.</p>}</div>
         {tab!=="calls"||archiveOnly?<div className={styles.pagination}><button type="button" disabled={page<=1||(tab==="calls"?calls.isFetching:posts.isFetching)} onClick={()=>{setPage(p=>p-1);setSelectedId(0);setSelectedCall("");}}>이전</button><span>{page} / {tab==="calls"?calls.data?.pages||1:posts.data?.pages||1}</span><button type="button" disabled={page>=(tab==="calls"?calls.data?.pages||1:posts.data?.pages||1)||(tab==="calls"?calls.isFetching:posts.isFetching)} onClick={()=>{setPage(p=>p+1);setSelectedId(0);setSelectedCall("");}}>다음</button></div>:null}
       </aside>
       <section className={styles.detailPanel} aria-label="리서치 본문">

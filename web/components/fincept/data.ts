@@ -5,7 +5,7 @@ import { economyQueryOptions } from '../economy/types';
 export type Point = { time: string; value: number; open?: number; high?: number; low?: number; close?: number; volume?: number };
 export type Asset = { symbol: string; name: string; kind: string; sector?: string; currency: string; exchange: string; price: number | null; previousClose: number | null; change: number | null; changePercent: number | null; volume: number | null; marketCap?: number | null; volumeUnit?: string; asOf: string | null; status: string; history: Point[]; historyStatus?: string; historyAsOf?: string | null; historyGranularity?: string; source: { name: string; url: string }; note?: string; changeBasis?: string };
 export type AssetResponse = { group: string; items: Asset[]; fetchedAt: string; errors: string[]; status: string };
-export type NewsItem = { title: string; url: string; source: string; publishedAt: string | null; summary: string; market?: string; category?: string; sectors?: string[]; kind?: string; speakers?: string[]; companies?: string[]; language?: string };
+export type NewsItem = { title: string; url: string; source: string; publishedAt: string | null; summary: string; market?: string; category?: string; sectors?: string[]; kind?: string; speakers?: string[]; companies?: string[]; language?: string; topic?: 'policy' | 'company'; country?: string };
 export type NewsResponse = { items: NewsItem[]; lastUpdated: string; status: string };
 export async function getJSON<T>(url: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal });

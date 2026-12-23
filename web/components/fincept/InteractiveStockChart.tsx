@@ -12,7 +12,7 @@ const price=(value:unknown)=>finite(value)===null?'—':Number(value).toLocaleSt
 const empty:ChartPoint[]=[];
 type DrawPoint={time:string;price:number};
 type Drawing={kind:'trend'|'horizontal';a:DrawPoint;b?:DrawPoint};
-type Props={daily:ChartPoint[];weekly?:ChartPoint[];monthly?:ChartPoint[];levels:ChartLevel[];setup?:SetupZone;symbol:string;currency:string;tradingLevels:boolean;onLongRange:()=>void;historyPending:boolean;historyLoaded:boolean;status:ReactNode};
+type Props={daily:ChartPoint[];weekly?:ChartPoint[];monthly?:ChartPoint[];levels:ChartLevel[];setup?:SetupZone;symbol:string;currency:string;tradingLevels:boolean;simple?:boolean;fit?:boolean;onLongRange:()=>void;historyPending:boolean;historyLoaded:boolean;status:ReactNode};
 function setupPrimitive(chart:IChartApi,series:{priceToCoordinate:(price:number)=>number|null},rows:ChartPoint[],setup:SetupZone):ISeriesPrimitive<Time>{
  return {paneViews:()=>[{zOrder:()=>'bottom',renderer:()=>({draw(target){target.useMediaCoordinateSpace(({context:ctx,mediaSize:size})=>{
   const begin=setup.baseStart?.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3'),date=(begin?rows.find(r=>r.time>=begin):rows[0])?.time;
@@ -22,7 +22,7 @@ function setupPrimitive(chart:IChartApi,series:{priceToCoordinate:(price:number)
   if(typeof setup.stop==='number'&&setup.stop>0&&setup.stop<setup.pivot)band(setup.stop,setup.pivot,'rgba(231,76,101,.15)');ctx.restore();
  });}})}]};
 }
-export default function InteractiveStockChart({daily,weekly=empty,monthly=empty,levels,setup,symbol,currency,tradingLevels,onLongRange,historyPending,historyLoaded,status}:Props){
+export default function InteractiveStockChart({daily,weekly=empty,monthly=empty,levels,setup,symbol,currency,tradingLevels,simple=false,fit=false,onLongRange,historyPending,historyLoaded,status}:Props){
  const root=useRef<HTMLDivElement>(null),host=useRef<HTMLDivElement>(null),api=useRef<IChartApi|null>(null);
  const [drawMode,setDrawMode]=useState<'trend'|'horizontal'|null>(null),[drawAnchor,setDrawAnchor]=useState<DrawPoint|null>(null),[drawings,setDrawings]=useState<Drawing[]>([]);
  const drawingState=useRef({mode:drawMode,anchor:drawAnchor});drawingState.current={mode:drawMode,anchor:drawAnchor};
@@ -35,7 +35,9 @@ export default function InteractiveStockChart({daily,weekly=empty,monthly=empty,
  const activeSetup=useMemo<SetupZone|undefined>(()=>setupKey?JSON.parse(setupKey):undefined,[setupKey]);
  const enabledLevels=useMemo(()=>[...levels.filter(level=>settings[level.id]),...setupChartLevels(activeSetup)],[levels,settings,activeSetup]);
  const count=useMemo(()=>chartRangeCount(rows,daily,range),[rows,daily,range]);
- const height=chartGeometry(width).baseHeight+['rsi14','macd'].filter(key=>settings[key]).length*120;
+ const [fitH,setFitH]=useState(0);
+ useEffect(()=>{if(!fit)return;const measure=()=>{const node=host.current;if(!node)return;const top=node.getBoundingClientRect().top+window.scrollY;setFitH(Math.max(260,Math.floor(window.innerHeight-top-40)));};measure();const t=window.setTimeout(measure,400);window.addEventListener('resize',measure);return ()=>{window.clearTimeout(t);window.removeEventListener('resize',measure);};},[fit,width,rows.length,display]);
+ const height=fit&&fitH?fitH:chartGeometry(width).baseHeight+['rsi14','macd'].filter(key=>settings[key]).length*120;
  const markManual=()=>{manual.current=true;setIsManual(true);};
  const reset=(next:ChartRange)=>{manual.current=false;saved.current=null;setIsManual(false);setRange(next);setHover(null);setResetToken(v=>v+1);if(['3y','5y','all'].includes(next))onLongRange();};
  useEffect(()=>{
@@ -107,7 +109,7 @@ export default function InteractiveStockChart({daily,weekly=empty,monthly=empty,
  const toolbar=useRef<HTMLDivElement>(null),[menu,setMenu]=useState<string|null>(null);
  useEffect(()=>{if(!menu)return;const down=(e:PointerEvent)=>{if(!toolbar.current?.contains(e.target as Node))setMenu(null);};const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){setMenu(null);(toolbar.current?.querySelector(`[data-menu="${menu}"]`) as HTMLElement|null)?.focus();}};document.addEventListener('pointerdown',down);document.addEventListener('keydown',key);return ()=>{document.removeEventListener('pointerdown',down);document.removeEventListener('keydown',key);};},[menu]);
  return <div className={styles.root} ref={root}>
-  <div className={styles.toolbar} ref={toolbar}>
+  <div className={styles.toolbar} ref={toolbar} style={simple?{display:'none'}:undefined}>
    <ChartMenu id="timeframe" label="주기" value={({day:'일봉',week:'주봉',month:'월봉'} as const)[timeframe]} menu={menu} setMenu={setMenu}><div role="group" aria-label="봉 단위">{([['day','일봉'],['week','주봉'],['month','월봉']] as const).map(([key,label])=><button key={key} type="button" aria-pressed={timeframe===key} onClick={()=>{manual.current=false;saved.current=null;setIsManual(false);setTimeframe(key);setHover(null);setMenu(null);}}>{label}</button>)}</div></ChartMenu>
    <ChartMenu id="range" label="기간" value={isManual?'사용자':(CHART_RANGES.find(([key])=>key===range)?.[1]??'')} menu={menu} setMenu={setMenu}><div role="group" aria-label="차트 기간">{CHART_RANGES.map(([key,label])=><button key={key} type="button" aria-pressed={!isManual&&range===key} onClick={()=>{reset(key);setMenu(null);}}>{label}</button>)}</div></ChartMenu>
    <ChartMenu id="display" label="유형" value={({candle:'캔들',line:'선',table:'표'} as Record<string,string>)[display]+(log?' · 로그':'')} menu={menu} setMenu={setMenu}><div role="group" aria-label="차트 표시">{[['candle','캔들'],['line','선'],['table','표']].map(([key,label])=><button key={key} type="button" aria-pressed={display===key} onClick={()=>{setDisplay(key);setMenu(null);}}>{label}</button>)}<button type="button" aria-pressed={log} onClick={()=>setLog(!log)}>로그</button></div></ChartMenu>
@@ -119,8 +121,8 @@ export default function InteractiveStockChart({daily,weekly=empty,monthly=empty,
   </div>
   {drawMode?<div className={styles.status} role="status">{drawMode==='horizontal'?'수평선을 놓을 가격을 클릭하세요.':drawAnchor?'다른 날짜의 끝 지점을 클릭하세요.':'시작 지점과 끝 지점을 차례로 클릭하세요.'} · Esc 취소</div>:null}
   {status}
-  <div className={styles.legend}>{options.filter(([key])=>settings[key]).map(([key,label,color])=><span key={key}><i style={key==='bb20'?{background:'transparent',borderTop:'2px dashed '+color}:{background:color}}/>{label}</span>)}{enabledLevels.map(level=><span key={level.id} style={{color:level.color}}><i style={{background:level.color}}/>{level.label} {price(level.price)}</span>)}{settings.volume20?<span><i style={{background:'#929aa6'}}/>거래량 MA 20</span>:null}</div>
-  {selected?<div className={styles.readout}><strong>{selected.time}</strong>{[['O',selected.open],['H',selected.high],['L',selected.low],['C',selected.value],['V',selected.volume]].map(([key,value])=><span key={String(key)}>{key} <b>{price(value)}</b></span>)}{selected.isComplete===false?<em>미완료 봉</em>:null}</div>:null}
+  <div className={styles.legend} style={simple?{display:'none'}:undefined}>{options.filter(([key])=>settings[key]).map(([key,label,color])=><span key={key}><i style={key==='bb20'?{background:'transparent',borderTop:'2px dashed '+color}:{background:color}}/>{label}</span>)}{enabledLevels.map(level=><span key={level.id} style={{color:level.color}}><i style={{background:level.color}}/>{level.label} {price(level.price)}</span>)}{settings.volume20?<span><i style={{background:'#929aa6'}}/>거래량 MA 20</span>:null}</div>
+  {selected&&!simple?<div className={styles.readout}><strong>{selected.time}</strong>{[['O',selected.open],['H',selected.high],['L',selected.low],['C',selected.value],['V',selected.volume]].map(([key,value])=><span key={String(key)}>{key} <b>{price(value)}</b></span>)}{selected.isComplete===false?<em>미완료 봉</em>:null}</div>:null}
   {!rows.length?<div className={styles.status} role="status">제공된 일봉이 없습니다.</div>:display==='table'?<div className={styles.table}><table><caption>{symbol} · {currency}</caption><thead><tr>{['거래일','시가','고가','저가','종가','거래량'].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{visible.toReversed().map(row=><tr key={row.time}><th>{row.time}{row.isComplete===false?' *':''}</th>{[row.open,row.high,row.low,row.value,row.volume].map((v,i)=><td key={i}>{price(v)}</td>)}</tr>)}</tbody></table></div>:<div className={styles.chart} style={{height}} ref={host} role="img" aria-label={`${symbol} ${currency} 가격 차트`} tabIndex={0}
    onWheelCapture={()=>{userInput.current=true;}} onMouseDownCapture={()=>{userInput.current=true;}} onTouchStartCapture={()=>{userInput.current=true;}}
    onKeyDown={e=>{if(e.key==='Escape'){setDrawMode(null);setDrawAnchor(null);}if(['ArrowLeft','ArrowRight','+','-','Home','End'].includes(e.key)){e.preventDefault();if(e.key==='+'||e.key==='-')zoom(e.key==='+'?1/1.5:1.5);else if(e.key==='Home'||e.key==='End')reset(range);else move(e.key==='ArrowLeft'?-1:1);}}}/>} 

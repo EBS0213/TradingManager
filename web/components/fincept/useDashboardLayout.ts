@@ -44,7 +44,10 @@ export function useDashboardLayout(enabled: boolean) {
         const children = panels(column);
         return children.slice(0, -1).reduce((sum, panel) => sum + naturalPanel(panel) + 4, 0) + 80;
       }));
-      const target = Math.ceil(Math.max(minimum, Math.min(stack(market), ...references.map(stack))));
+      // 창 높이에 맞춘다: 상태 표시줄 위까지를 대시보드 높이로 삼고, 넘치는 긴 목록은 각 구역 안에서 스크롤한다.
+      const statusbar = document.querySelector('.fc-statusbar');
+      const room = Math.floor(window.innerHeight - root.getBoundingClientRect().top - (statusbar ? statusbar.getBoundingClientRect().height : 0) - 6);
+      const target = Math.ceil(Math.max(560, room));
       const value = `${target}px`;
       if (root.style.getPropertyValue('--fc-dashboard-height') !== value) root.style.setProperty('--fc-dashboard-height', value);
     };
@@ -52,7 +55,7 @@ export function useDashboardLayout(enabled: boolean) {
     const observer = new ResizeObserver(schedule);
     const observed = new WeakSet<Element>();
     const observeContent = () => {
-      for (const element of [root, ...Array.from(root.querySelectorAll('.fc-panel-head, table, .fc-economic-list, .fc-detail, .fc-brief-body, .fc-empty'))]) {
+      for (const element of [root, ...Array.from(document.querySelectorAll('.fc-ticker-strip, .fc-statusbar, .fc-workspace header')), ...Array.from(root.querySelectorAll('.fc-panel-head, table, .fc-economic-list, .fc-detail, .fc-brief-body, .fc-empty'))]) {
         if (!observed.has(element)) { observer.observe(element); observed.add(element); }
       }
       schedule();

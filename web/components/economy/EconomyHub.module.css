@@ -46,7 +46,6 @@
 @media(max-width:720px) {
   .workbench:global(.tm-economy.eco-hub) { padding:10px; }
   .heading h1 { font-size:16px; }
-  .heading span { display:none; }
   .categoryRow { gap:12px; }
   .toolbar { gap:8px; }
   .toolbar .search { flex-basis:100%; }

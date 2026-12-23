@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Provider } from "jotai";
 import TerminalDesk from "@/components/fincept/TerminalDesk";
 import { searchKey } from "@/components/fincept/data";
-import { Search, Terminal, LayoutGrid } from "lucide-react";
+import { ArrowLeft, ArrowRight, Search, Terminal, LayoutGrid } from "lucide-react";
+import { HistoryViewContext } from "@/components/app/HistoryView";
 import { QueryClientProvider } from "@/components/bloomberg/providers/query-client-provider";
 import { selectionFromHash, selectionForPage, selectionHash, acceptFramePage, isNativePage } from "@/lib/workspace-routing.mjs";
 
@@ -35,7 +36,7 @@ const resources = [
   ["research", "리서치", "RESEARCH"],
   ["calls", "컨퍼런스콜", "EARNINGS"], ["maritime", "해운 운임", "FREIGHT"],
   ["watchlist", "관심 자산", "WATCHLIST"],
-  ["sources", "데이터 소스", "SOURCES"], ["board", "게시판", "FORUM"],
+  ["sources", "데이터 소스", "SOURCES"], ["board", "개발", "DEV"],
 ] as const;
 const resourceLabels: Record<string,string> = {overview:"Dashboard",market:"Global Markets",equities:"Equities",portfolio:"Portfolio",etfs:"ETF Monitor",sectors:"Sector ETFs",crypto:"Crypto",fx:"FX",commodities:"Commodities",rates:"Treasury",data:"Economics",dram:"DRAM",oil:"원유",analytics:"Analytics",sources:"Data Sources",watchlist:"Watchlist",maritime:"해운 운임"};
 const resourceGroups = [
@@ -45,11 +46,20 @@ const resourceGroups = [
   ["news", "뉴스", "news", ["news"]],
   ["research", "리서치", "research", ["research"]],
   ["conference", "컨퍼런스", "calls", ["calls"]],
-  ["forum", "게시판", "board", ["board"]],
   ["portfolio", "포트폴리오", "portfolio", ["portfolio", "watchlist"]],
   ["sources", "DATA SOURCES", "sources", ["sources"]],
+  ["forum", "개발", "board", ["board"]],
 ] as const;
 type Selection = { area: "terminal" | "trading"; page: string };
+// 방문 기록 한 칸: 순서, 넘겨받은 검색어(종목), 스크리너에서 누른 종목, 화면별 상태
+type Entry = { index: number; search: string; peers: string; views: Record<string, unknown> };
+const LAST_INDEX = "tm-history-last";
+const readEntry = (): Entry | null => {
+  const entry = history.state?.tm;
+  return entry && Number.isInteger(entry.index) ? { index: entry.index, search: String(entry.search || ""), peers: String(entry.peers || ""), views: entry.views || {} } : null;
+};
+const readLast = () => { try { return Number(sessionStorage.getItem(LAST_INDEX)) || 0; } catch { return 0; } };
+const writeLast = (value: number) => { try { sessionStorage.setItem(LAST_INDEX, String(value)); } catch {} };
 
 function WorkspaceClock() {
   const [clock,setClock] = useState('SEOUL · KST');
@@ -66,7 +76,11 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
   const [frameStarted, setFrameStarted] = useState(!isNativePage(initial.page));
   const [initialFramePage, setInitialFramePage] = useState(isNativePage(initial.page) ? "dash" : initial.page);
   const [command, setCommand] = useState("");
-  const [dataSearch, setDataSearch] = useState<Record<string,string>>({});
+  const [search, setSearch] = useState("");
+  const [peers, setPeers] = useState(""); // 스크리너에서 누른 종목: 같은 업종 목록을 연다
+  const [visit, setVisit] = useState(0); // 기록으로 돌아올 때마다 올려 화면을 저장된 상태로 다시 연다
+  const [position, setPosition] = useState({ index: 0, last: 0 });
+  const entry = useRef<Entry>({ index: -1, search: "", peers: "", views: {} }); // -1: 아직 기록을 읽기 전
   const frame = useRef<HTMLIFrameElement>(null);
   const current = useRef(selection);
   const frameRequest = useRef(0);
@@ -77,7 +91,26 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
     if (visible) frame.current?.contentWindow?.postMessage({ type: "tm-workspace-navigate", page: next.page, requestId: frameRequest.current }, location.origin);
   }, []);
 
-  const choose = useCallback((requested: Selection, push = true, notifyFrame = true) => {
+  const writeEntry = useCallback((next: Entry, push: boolean, hash = location.hash) => {
+    entry.current = next;
+    history[push ? "pushState" : "replaceState"]({ ...(push ? {} : history.state), tm: next }, "", location.pathname + location.search + hash);
+    // 새 화면으로 이동하면 그 뒤의 앞으로 가기 기록은 브라우저가 버린다.
+    const last = push ? next.index : Math.max(next.index, readLast());
+    writeLast(last);
+    setPosition({ index: next.index, last });
+  }, []);
+  const historyStore = useMemo(() => ({
+    read: (key: string) => entry.current.views[key],
+    save: (key: string, view: unknown) => {
+      if (entry.current.index < 0 || JSON.stringify(entry.current.views[key]) === JSON.stringify(view)) return;
+      entry.current = { ...entry.current, views: { ...entry.current.views, [key]: view } };
+      // Next의 화면 이동 처리를 거치지 않도록 주소 없이 상태만 바꾼다.
+      history.replaceState({ ...history.state, tm: entry.current }, "");
+    },
+    step: () => writeEntry({ ...entry.current, index: entry.current.index + 1 }, true),
+  }), [writeEntry]);
+
+  const choose = useCallback((requested: Selection, push = true, notifyFrame = true, nextSearch = "", nextPeers = "") => {
     const next = selectionForPage(requested.page) as Selection;
     if (!next) return;
     // Update the ref before postMessage so an earlier frame response cannot win a render race.
@@ -88,17 +121,35 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
       setFrameStarted(true);
     }
     const hash = selectionHash(next);
-    if (location.hash !== hash) {
-      history[push ? "pushState" : "replaceState"](null, "", location.pathname + location.search + hash);
-    }
+    if (push) {
+      if (location.hash !== hash || entry.current.search !== nextSearch || entry.current.peers !== nextPeers) writeEntry({ index: entry.current.index + 1, search: nextSearch, peers: nextPeers, views: {} }, true, hash);
+    } else if (location.hash !== hash) writeEntry(entry.current, false, hash);
+    setSearch(nextSearch);
+    setPeers(nextPeers);
     if (notifyFrame) { frameRequest.current += 1; syncFrame(); }
-  }, [syncFrame]);
+  }, [syncFrame, writeEntry]);
 
   useEffect(() => {
-    choose(selectionFromHash(location.hash, { area: initialArea, page: initialPage }) as Selection, false);
+    // 새로고침이면 기록을 이어 쓰고, 처음 열었거나 로그인에서 돌아왔으면 여기서부터 새로 시작한다.
+    const opened = readEntry();
+    if (!opened) writeLast(0);
+    writeEntry(opened || { index: 0, search: "", peers: "", views: {} }, false);
+    if (opened) setVisit(value => value + 1);
+    choose(selectionFromHash(location.hash, { area: initialArea, page: initialPage }) as Selection, false, true, entry.current.search, entry.current.peers);
     const onHistory = () => {
       const next = selectionFromHash(location.hash, { area: initialArea, page: initialPage }) as Selection;
-      if (next.page !== current.current.page || next.area !== current.current.area || location.hash !== selectionHash(next)) choose(next, false);
+      const saved = readEntry();
+      if (saved) {
+        // popstate와 hashchange가 함께 오면 두 번째는 이미 처리한 기록이다.
+        if (saved.index === entry.current.index && next.page === current.current.page) return;
+        writeEntry(saved, false);
+        setVisit(value => value + 1);
+      } else {
+        // 화면 안의 일반 링크로 옮겨 온 새 기록
+        writeLast(0);
+        writeEntry({ index: entry.current.index + 1, search: "", peers: "", views: {} }, false);
+      }
+      choose(next, false, true, entry.current.search, entry.current.peers);
     };
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return;
@@ -111,31 +162,35 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
     window.addEventListener("hashchange", onHistory);
     window.addEventListener("message", onMessage);
     return () => { window.removeEventListener("tm-auth-changed", onAuthChange); window.removeEventListener("popstate", onHistory); window.removeEventListener("hashchange", onHistory); window.removeEventListener("message", onMessage); };
-  }, [choose, initialArea, initialPage]);
+  }, [choose, writeEntry, initialArea, initialPage]);
 
   const native = isNativePage(selection.page);
-  const navigate = (page: string) => { setDataSearch(old=>({...old,[page]:''})); choose({area:"terminal",page}); };
+  const navigate = (page: string) => choose({area:"terminal",page});
   const submitCommand = (event: React.FormEvent) => {
     event.preventDefault(); const term=command.trim().toLocaleLowerCase(); if(!term)return;
     const tool=resources.find(([id,label,code]) => [id,label,code.toLocaleLowerCase()].includes(term));
     if(tool)navigate(tool[0]);
-    else { const isIndex=/kospi|kosdaq|nasdaq|sp500|dow|nikkei|dax|ftse/.test(searchKey(term)); const page=isIndex?'overview':'equities'; choose({area:"terminal",page}); setDataSearch(old=>({...old,[page]:command.trim()})); }
+    else { const isIndex=/kospi|kosdaq|nasdaq|sp500|dow|nikkei|dax|ftse/.test(searchKey(term)); const page=isIndex?'overview':'equities'; choose({area:"terminal",page},true,true,command.trim()); }
     setCommand("");
   };
   const selectedGroup = resourceGroups.find(([, , , pages]) => (pages as readonly string[]).includes(selection.page.split('/')[0])) || resourceGroups[0];
   const settingsPage = selection.page === "admin";
   const sectionPages = selectedGroup[3] as readonly string[];
   const sectionResources = resources.filter(([id]) => sectionPages.includes(id)).sort(([a], [b]) => sectionPages.indexOf(a) - sectionPages.indexOf(b));
-  return <Provider><QueryClientProvider>
-    <div className={`tm-workspace fc-workspace${selection.page === 'calls' ? ' fc-conference-workspace' : selection.page.split('/')[0] === 'board' ? ' fc-reader-workspace' : ''}`}>
+  return <Provider><QueryClientProvider><HistoryViewContext.Provider value={historyStore}>
+    <div className={`tm-workspace fc-workspace${selection.page === 'calls' ? ' fc-conference-workspace' : selection.page.split('/')[0] === 'board' ? ' fc-reader-workspace' : selection.area === 'terminal' && ['data', 'sources', 'dram', 'oil', 'maritime', 'etfs', 'sectors'].includes(selection.page) ? ' fc-scroll-workspace' : ''}`}>
       <header className="tm-workspace-header">
-        <a className="tm-workspace-brand" href="/#terminal/overview" onClick={e => { e.preventDefault(); navigate("overview"); }} aria-label="TradingManager 홈"><strong>Trading<span>Manager</span></strong></a>
+        <div className="tm-header-side"><a className="tm-workspace-brand" href="/#terminal/overview" onClick={e => { e.preventDefault(); navigate("overview"); }} aria-label="TradingManager 홈"><strong>Trading<span>Manager</span></strong></a>
+        <div className="tm-history" role="group" aria-label="화면 이동">
+          <button type="button" aria-label="뒤로 가기" title="뒤로 가기" disabled={position.index <= 0} onClick={() => history.back()}><ArrowLeft size={18}/></button>
+          <button type="button" aria-label="앞으로 가기" title="앞으로 가기" disabled={position.index >= position.last} onClick={() => history.forward()}><ArrowRight size={18}/></button>
+        </div></div>
         <form className="fc-command" onSubmit={submitCommand}><Search size={13}/><input aria-label="종목 또는 기능 검색" placeholder="종목 / 기능 검색…" value={command} onChange={event => setCommand(event.target.value)}/><kbd>↵</kbd></form>
-        <nav className="tm-areas" aria-label="작업 영역">
+        <div className="tm-header-side tm-header-end"><nav className="tm-areas" aria-label="작업 영역">
           <button className={selection.area === "terminal" ? "active" : ""} aria-pressed={selection.area === "terminal"} onClick={() => navigate("overview")}><Terminal size={14}/> 터미널 <small>TERMINAL</small></button>
           <button className={selection.area === "trading" ? "active" : ""} aria-pressed={selection.area === "trading"} onClick={() => choose({ area: "trading", page: "dash" })}><LayoutGrid size={14}/> 트레이딩 <small>TRADING</small></button>
         </nav>
-        <div className="tm-workspace-meta"><button type="button" className="fc-button" aria-pressed={selection.page === "admin"} onClick={() => navigate("admin")}>설정</button></div>
+        <div className="tm-workspace-meta"><button type="button" className="fc-button" aria-pressed={selection.page === "admin"} onClick={() => navigate("admin")}>설정</button></div></div>
       </header>
       {selection.area === "terminal" ? <>
         <nav className="tm-section-nav fc-primary-nav" aria-label="터미널 주요 메뉴">
@@ -148,10 +203,10 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
         {trading.map(([id, number, label]) => <button key={id} aria-pressed={selection.page === id} className={selection.page === id ? "active" : ""} onClick={() => choose({ area: "trading", page: id })}><span>{number}</span> {label}</button>)}
       </nav>}
       {native && <main className="tm-terminal-content fc-content" aria-label="금융 리서치 터미널">
-        {selection.page === 'admin' ? <AdminDesk onNavigate={navigate}/> : selection.area === 'trading' ? <TradingWorkspace key={selection.page} page={selection.page} onStock={symbol=>{setDataSearch(old=>({...old,equities:symbol}));choose({area:'terminal',page:'equities'});}}/> : selection.page.split('/')[0] === 'board' ? <BoardWorkspace postId={Number(selection.page.split('/')[1]) || undefined} onNavigate={navigate}/> : selection.page.split('/')[0] === 'research' ? <ResearchWorkspace key={selection.page} postId={Number(selection.page.split('/')[1]) || undefined} onNavigate={navigate}/> : selection.page === 'calls' ? <ConferenceWorkspace onNavigate={navigate}/> : ['equities','etfs','sectors'].includes(selection.page) ? <EquityResearch key={`${selection.page}:${dataSearch[selection.page] || ''}`} assetClass={selection.page === 'equities' ? 'all' : 'etf'} sectorMode={selection.page === 'sectors'} initialSearch={dataSearch[selection.page] || ''} onNavigate={navigate}/> : selection.page === 'portfolio' ? <PortfolioDesk onNavigate={navigate}/> : selection.page === 'maritime' ? <MaritimeDesk/> : selection.page === 'sources' ? <DataSourcesDesk/> : selection.page === 'data' ? <EconomyHub/> : ['dram','oil'].includes(selection.page) ? <IndustryPrices key={selection.page} view={selection.page === 'dram' ? 'dram' : 'oil'}/> : <TerminalDesk key={`${selection.page}:${dataSearch[selection.page] || ''}`} page={selection.page} initialSearch={dataSearch[selection.page] || ''} onNavigate={navigate}/>}
+        {selection.page === 'admin' ? <AdminDesk onNavigate={navigate}/> : selection.area === 'trading' ? <TradingWorkspace key={`${selection.page}:${visit}`} page={selection.page} onStock={symbol=>choose({area:'terminal',page:'equities'},true,true,...(selection.page==='dash'?['',symbol]:[symbol]))}/> : selection.page.split('/')[0] === 'board' ? <BoardWorkspace key={visit} postId={Number(selection.page.split('/')[1]) || undefined} onNavigate={navigate}/> : selection.page.split('/')[0] === 'research' ? <ResearchWorkspace key={`${selection.page}:${visit}`} postId={Number(selection.page.split('/')[1]) || undefined} onNavigate={navigate}/> : selection.page === 'calls' ? <ConferenceWorkspace key={visit} onNavigate={navigate}/> : ['equities','etfs','sectors'].includes(selection.page) ? <EquityResearch key={`${selection.page}:${search}:${peers}:${visit}`} assetClass={selection.page === 'equities' ? 'all' : 'etf'} sectorMode={selection.page === 'sectors'} initialSearch={search} peerSymbol={selection.page === 'equities' ? peers : ''} onNavigate={navigate}/> : selection.page === 'portfolio' ? <PortfolioDesk onNavigate={navigate}/> : selection.page === 'maritime' ? <MaritimeDesk/> : selection.page === 'sources' ? <DataSourcesDesk/> : selection.page === 'data' ? <EconomyHub/> : ['dram','oil'].includes(selection.page) ? <IndustryPrices key={selection.page} view={selection.page === 'dram' ? 'dram' : 'oil'}/> : <TerminalDesk key={`${selection.page}:${search}`} page={selection.page} initialSearch={search} onNavigate={navigate}/>}
       </main>}
       {frameStarted && <div className="tm-legacy-content" hidden={native}><iframe ref={frame} src={`/screener/view?workspace=1#${initialFramePage}`} title="TradingManager 트레이딩 및 리서치" onLoad={syncFrame} /></div>}
       <footer className="fc-statusbar"><span><i/> TradingManager</span><span>EQ · FX · FI · CM · CR</span><WorkspaceClock/></footer>
     </div>
-  </QueryClientProvider></Provider>;
+  </HistoryViewContext.Provider></QueryClientProvider></Provider>;
 }
