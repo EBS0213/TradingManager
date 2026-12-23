@@ -1,5 +1,5 @@
 // 컨퍼런스콜 공식 수집: 이용자 본인의 ROIC.ai 키로 받아 이 컴퓨터의 DB에만 저장하고, 로컬 모델로 번역·요약합니다.
-// 받은 원문은 다시 배포할 수 없으므로 내보내기, 공개 목록, 텔레그램 알림에는 넣지 않습니다.
+// 받은 원문은 다시 배포할 수 없으므로 내보내기와 공개 목록에는 넣지 않습니다.
 import {createHash} from 'node:crypto'
 import path from 'node:path'
 import {ensureTables} from '@/lib/auth'

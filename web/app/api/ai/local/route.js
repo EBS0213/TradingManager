@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { aiSql, enqueueAI, claimAI, finishAI, failAI, localAIStatus } from '@/lib/local-ai'
 import { bofaResult, briefText } from '@/lib/local-ai-validation.mjs'
 import { assembleBrief } from '@/lib/newsbrief'
-import { sendTelegram, todayKst } from '@/lib/brief'
+import { todayKst } from '@/lib/brief'
 import { randomUUID } from 'node:crypto'
 
 export const runtime = 'nodejs'
@@ -39,7 +39,7 @@ export async function POST(request) {
   const job = (await sql`SELECT * FROM tm_local_ai_job WHERE id=${body.id}::uuid AND token=${body.token}::uuid`)[0]
   if (!job) return json({ ok: false, error: '작업 소유권 불일치' }, 409)
   if (job.status === 'done') return json({ ok: true, duplicate: true })
-  let target = null, payload = null, result, text = null
+  let target = null, payload = null, result
   try {
     if (job.kind === 'bofa') {
       const hit = bofaResult(body.result)
@@ -47,7 +47,7 @@ export async function POST(request) {
       if (hit) { target = 'bofa_bb'; payload = hit }
     } else if (job.kind === 'brief') {
       if (job.input.facts.day !== todayKst().day) throw new Error('지난 날짜의 브리핑은 저장하지 않습니다')
-      text = briefText(body.result)
+      const text = briefText(body.result)
       const brief = assembleBrief(job.input.slot, job.input.facts, text, 'ai', { model: 'claude-opus-5-5', provider: 'local-claude' })
       result = { saved: !job.input.preview, preview: job.input.preview ? brief.text : undefined }
       if (!job.input.preview) { target = 'brief_log'; payload = { items: [brief] } }
@@ -58,9 +58,5 @@ export async function POST(request) {
   } catch (e) { return json({ ok: false, error: String(e.message) }, 422) }
   if (!await finishAI(body.id, body.token, result, target, payload))
     return json({ ok: false, error: '실행 기한 만료 또는 이미 완료됨' }, 409)
-  let notificationError = null
-  if (job.kind === 'brief' && job.input.send && !job.input.preview) {
-    try { await sendTelegram(text) } catch { notificationError = '글은 저장했으나 텔레그램 발송 실패' }
-  }
-  return json({ ok: true, result, notificationError })
+  return json({ ok: true, result })
 }

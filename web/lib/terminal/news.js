@@ -16,7 +16,7 @@ export const INDUSTRY_FEEDS=[
   {id:'industry:etnews-electronics',name:'전자신문',url:'https://rss.etnews.com/06.xml',market:'KR',category:'industry',language:'ko'},
   {id:'industry:etnews-mobility',name:'전자신문',url:'https://rss.etnews.com/17.xml',market:'KR',category:'industry',language:'ko'},
   {id:'industry:etoday',name:'이투데이',url:'https://rss.etoday.co.kr/eto/industry_news.xml',market:'KR',category:'industry',language:'ko'},
-  // 2026-12-22 준성님: 일본·중국 현지 언론(일본어·중국어 원문). 공개 RSS 만 쓰고, 업종과 맞는 기사만 남긴다.
+  // 일본·중국 현지 언론(일본어·중국어 원문). 공개 RSS 만 쓰고, 업종과 맞는 기사만 남긴다.
   {id:'industry:jp-asahi-biz',name:'朝日新聞 経済',url:'https://www.asahi.com/rss/asahi/business.rdf',market:'GLOBAL',category:'industry',language:'ja',country:'JP',sectorOnly:true},
   {id:'industry:jp-asahi-sci',name:'朝日新聞 科学',url:'https://www.asahi.com/rss/asahi/science.rdf',market:'GLOBAL',category:'industry',language:'ja',country:'JP',sectorOnly:true},
   {id:'industry:jp-toyokeizai',name:'東洋経済オンライン',url:'https://toyokeizai.net/list/feed/rss',market:'GLOBAL',category:'industry',language:'ja',country:'JP',sectorOnly:true},

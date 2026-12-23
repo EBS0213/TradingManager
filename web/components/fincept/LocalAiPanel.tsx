@@ -8,10 +8,10 @@ type Pull = { model: string; state: "running" | "done" | "failed" | "cancelled";
 type Status = { state: "missing" | "stopped" | "no-model" | "ready"; model: string; source: "env" | "saved" | "default"; models: { name: string; bytes: number | null }[]; choices: { name: string; label: string; size: string }[]; pull: Pull | null };
 const KEY = ["settings", "local-ai"] as const;
 const STATE = {
-  missing: ["Ollama 없음", "번역과 챗봇을 쓰려면 Ollama가 필요합니다. 공식 페이지에서 설치하고 실행한 뒤 다시 확인하세요."],
+  missing: ["Ollama 없음", "번역, 챗봇, 시황 브리핑을 쓰려면 Ollama가 필요합니다. 공식 페이지에서 설치하고 실행한 뒤 다시 확인하세요."],
   stopped: ["Ollama 꺼짐", "Ollama가 설치되어 있지만 실행 중이 아닙니다. Ollama를 켠 뒤 다시 확인하세요."],
   "no-model": ["모델 없음", "Ollama는 실행 중이지만 쓰기로 한 모델이 없습니다. 아래에서 내려받거나 설치된 모델을 고르세요."],
-  ready: ["준비됨", "뉴스 번역과 챗봇을 쓸 수 있습니다. 모델을 바꾸면 챗봇에는 30초 안에 반영됩니다."],
+  ready: ["준비됨", "뉴스 번역, 챗봇, 시황 브리핑을 쓸 수 있습니다. 모델을 바꾸면 챗봇에는 30초 안에 반영됩니다."],
 } as const;
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(1)}GB`;
 
@@ -54,7 +54,7 @@ export default function LocalAiPanel() {
           : pull?.state === "cancelled" ? <p role="status">내려받기를 취소했습니다. 다시 받으면 이어서 받습니다.</p>
           : pull?.state === "done" ? <p role="status">{pull.model} 내려받기를 마쳤습니다.</p> : null}
         {action.isError ? <p className={styles.error} role="alert">{action.error.message}</p> : null}
-        <p className={styles.hint}>로컬 AI는 선택 사항입니다. 준비하지 않아도 번역과 챗봇을 뺀 모든 기능을 쓸 수 있습니다. 번역할 글과 질문은 이 컴퓨터 안에서만 처리합니다.</p>
+        <p className={styles.hint}>로컬 AI는 선택 사항입니다. 준비하지 않아도 번역, 챗봇, 시황 브리핑을 뺀 모든 기능을 쓸 수 있습니다. 번역할 글과 질문은 이 컴퓨터 안에서만 처리합니다.</p>
       </>}
     </div>
   </section>;

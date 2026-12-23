@@ -10,7 +10,7 @@ const STEPS: { title: string; text: string; target?: string[] }[] = [
   { title: "트레이딩 메뉴", text: "조건에 맞는 종목을 고르는 스크리닝, 매매 기록, 워치리스트, 과거 차트로 연습하는 차트게임이 있습니다.", target: ['[data-tour="trading"]'] },
   { title: "포트폴리오와 기록", text: "보유 종목과 매매 기록은 이 컴퓨터의 데이터베이스에만 저장합니다. 컴퓨터를 바꿀 때는 직접 백업해야 합니다.", target: ['[data-tour="portfolio"]', '[data-tour="trading"]'] },
   { title: "선택: API 키", text: "키가 없어도 쓸 수 있고, 일부 자료만 비어 보입니다. 컨퍼런스콜 키는 설정에서 넣고, 다른 키는 설치 폴더의 docs/API_KEYS.md를 보고 준비하세요.", target: ['[data-tour="settings"]'] },
-  { title: "선택: 로컬 AI", text: "뉴스 번역과 챗봇은 이 컴퓨터에서 도는 AI를 씁니다. 설정의 ‘로컬 AI 준비’에서 상태를 확인하고 모델을 받을 수 있습니다.", target: ['[data-tour="settings"]'] },
+  { title: "선택: 로컬 AI", text: "뉴스 번역, 챗봇, 시황 브리핑은 이 컴퓨터에서 도는 AI를 씁니다. 설정의 ‘로컬 AI 준비’에서 상태를 확인하고 모델을 받을 수 있습니다.", target: ['[data-tour="settings"]'] },
   { title: "준비를 마쳤습니다", text: "이 안내는 설정의 ‘튜토리얼 다시 보기’에서 언제든 다시 볼 수 있습니다.", target: ['[data-tour="settings"]'] },
 ];
 const OPEN = "tm-tour-open";

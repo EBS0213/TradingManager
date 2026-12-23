@@ -17,7 +17,6 @@ import { getSql } from '@/lib/db'
 import { ensureCallArchive } from '@/lib/terminal/call-archive'
 import { normalizeTranscriptSource, fiscalPeriod, retainTranscriptSource } from '@/lib/terminal/call-transcript-data.mjs'
 import { normalizeCallDocuments, mergeCallDocuments } from '@/lib/terminal/call-documents.mjs'
-import { enqueueCallAlerts } from '@/lib/terminal/call-alerts'
 import { callCatalog } from '@/lib/terminal/call-catalog.mjs'
 import { ensureOfficialCalls, officialEnabled } from '@/lib/terminal/call-official'
 
@@ -187,8 +186,5 @@ export async function POST(request) {
     ON CONFLICT (code, quarter) DO UPDATE
       SET call_date = EXCLUDED.call_date, payload = EXCLUDED.payload, updated_at = now()`
   const total = await sql`SELECT COUNT(*)::int AS total FROM conference_call_archive`
-  let telegram
-  try { telegram=await enqueueCallAlerts(sql,[...incoming.values()]) }
-  catch { telegram={pending:true,error:'알림 대기열 확인 필요'} }
-  return json({ ok: true, saved: incoming.size, 담긴것: total[0].total,telegram })
+  return json({ ok: true, saved: incoming.size, 담긴것: total[0].total })
 }

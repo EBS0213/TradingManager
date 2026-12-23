@@ -37,21 +37,22 @@ const TOKEN=new RegExp(`(${NUM})(?:(${LATIN})|\\s?(${Object.keys(KO).sort((a,b)=
 // '26, FY26 → 2026
 const years=text=>text.replace(/(?<![\w])(?:FY\s?|['’])(\d{2})(?!\d|,\d)/gi,(_,year)=>` 20${year}`)
 const same=(a,b)=>Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b))
-const has=(list,value)=>list.some(item=>same(item,value))
+export const has=(list,value)=>list.some(item=>same(item,value))
 
-/** 숫자 묶음. '1조 2,345억'처럼 이어 쓴 수는 한 묶음에 부분을 함께 담습니다. */
-function groups(text){
+/** 숫자 묶음 [{text,values}]. '1조 2,345억'처럼 이어 쓴 수는 한 묶음에 부분을 함께 담습니다. */
+export function numberGroups(text){
   const out=[];let end=-1
   for(const match of years(text).matchAll(TOKEN)){
     const [whole,raw,latin,korean]=match,unit=latin?SCALE[latin.replace(/[\s-]/g,'').toLowerCase()]:korean?KO[korean]:1
-    const part={value:Number(raw.replaceAll(',',''))*unit,unit,korean:!!korean},last=out.at(-1)
+    const part={text:whole.trim(),value:Number(raw.replaceAll(',',''))*unit,unit,korean:!!korean},last=out.at(-1)
     const joined=last?.at(-1).korean&&/^\s?$/.test(match.input.slice(end,match.index))&&part.value<last.at(-1).unit&&(korean||unit===1)
     if(joined)last.push(part);else out.push([part])
     end=match.index+whole.length
   }
-  return out.map(group=>group.map(part=>part.value))
+  return out.map(group=>({text:group.map(part=>part.text).join(' '),values:group.map(part=>part.value)}))
 }
-const sum=list=>list.reduce((total,value)=>total+value,0)
+const groups=text=>numberGroups(text).map(group=>group.values)
+export const sum=list=>list.reduce((total,value)=>total+value,0)
 export const numbersIn=text=>groups(text).map(sum)
 
 const WORDS={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90}

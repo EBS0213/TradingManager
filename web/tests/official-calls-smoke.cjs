@@ -47,7 +47,7 @@ let modelReady=false,server,browser,logs='';
   await pool.query(`CREATE SCHEMA ${schema}`);
   const url=new URL(process.env.DATABASE_URL);url.searchParams.set('options','-c search_path='+schema);
   const db=new pg.Pool({connectionString:url.href,max:1});
-  const env={...process.env,NODE_ENV:'production',DATABASE_URL:url.href,TM26_LOCAL_ONLY:'1',TM26_OLLAMA_URL:`http://127.0.0.1:${ollama.address().port}`,TM26_CALL_TEST_URL:`http://127.0.0.1:${outside.address().port}`,TELEGRAM_BOT_TOKEN:'',TELEGRAM_CHAT_ID:''};
+  const env={...process.env,NODE_ENV:'production',DATABASE_URL:url.href,TM26_LOCAL_ONLY:'1',TM26_OLLAMA_URL:`http://127.0.0.1:${ollama.address().port}`,TM26_CALL_TEST_URL:`http://127.0.0.1:${outside.address().port}`};
   delete env.TM26_CHAT_MODEL;delete env.ROIC_API_KEY;
   server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','8793'],{env,stdio:['ignore','pipe','pipe']});
   for(const stream of [server.stdout,server.stderr])stream.on('data',d=>{logs=(logs+d).slice(-5000)});

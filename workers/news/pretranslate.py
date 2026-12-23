@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""자리 비움 때 외신(영·일·중) 제목·요약을 로컬 젬마(gemma4:12b)로 미리 번역해 translations.json 에 쌓는다 (2026-12-22 준성님 승인).
+"""자리 비움 때 외신(영·일·중) 제목·요약을 로컬 젬마(gemma4:12b)로 미리 번역해 translations.json 에 쌓는다.
 
 뉴스 탭 '번역' 버튼은 같은 파일을 읽으므로, 미리 번역된 기사는 눌렀을 때 기다림 없이 바로 바뀐다.
 지키는 규칙(젬마 메모리 지킴이 gemma_guard 와 같은 기준)
-- 준성님이 사용 중이면 시작하지 않고 중간에도 멈춘다: 바탕화면 젬마 스위치 'active', 또는 키보드·마우스 입력이 10분 안.
+- 이용자가 컴퓨터를 쓰는 중이면 시작하지 않고 중간에도 멈춘다: 바탕화면 젬마 스위치 'active', 또는 키보드·마우스 입력이 10분 안.
 - 학습·평가(training.lock)·학습용 MLX 프로세스가 있으면 하지 않는다(젬마는 항상 하나).
 - 쓸 수 있는 메모리가 0.5GB 미만이면 멈춘다. Ollama 는 켜져 있을 때만 쓰고 직접 켜지 않는다.
 - 끝나면(또는 멈출 때) 젬마를 내린다(keep_alive 0).
@@ -14,10 +14,10 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import industry_brief as brief
+import translation
 from local_ai import has_model, installed, model_name, ollama_url
 
-ROOT = brief.ROOT
+ROOT = translation.ROOT
 SNAP = ROOT / 'data/industry-news/snapshot.json'
 CACHE = ROOT / 'data/industry-news/translations.json'
 LOG = ROOT / 'logs/pretranslate.log'
@@ -103,7 +103,7 @@ def busy_reason():
     if subprocess.run(['/usr/bin/pgrep', '-f', pattern], capture_output=True).returncode == 0:
         return '학습용 프로세스 실행 중'
     if not user_away():
-        return '준성님 사용 중'
+        return '이용자 사용 중'
     if guard_emergency():
         return '메모리 지킴이가 비상으로 젬마를 내림'
     if available_mb() < FLOOR_MB:
@@ -152,9 +152,9 @@ def main():
     for it in items:
         t = (it.get('title') or '').strip()
         s = (it.get('summary') or '').strip()[:300]
-        if t and brief.is_english(t) and t not in cache and t not in titles:
+        if t and translation.is_foreign(t) and t not in cache and t not in titles:
             titles.append(t)
-        if s and brief.is_english(s) and s != t and 'S:' + s not in cache and s not in sums:
+        if s and translation.is_foreign(s) and s != t and 'S:' + s not in cache and s not in sums:
             sums.append(s)
         if len(titles) >= MAX_ITEMS:
             break
@@ -168,7 +168,7 @@ def main():
                 if reason:
                     log('멈춤: ' + reason)
                     raise StopIteration
-                got = brief.translate(todo[i:i + size])
+                got = translation.translate(todo[i:i + size])
                 if not got:
                     log('번역 실패 묶음 건너뜀')
                     continue

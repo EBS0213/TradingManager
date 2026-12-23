@@ -10,10 +10,10 @@ import json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import industry_brief as brief
+import translation
 from local_ai import has_model, installed, model_name
 
-CACHE = brief.ROOT / 'data/industry-news/translations.json'
+CACHE = translation.ROOT / 'data/industry-news/translations.json'
 MAX_CACHE = 5000
 
 
@@ -26,8 +26,8 @@ def main():
     for r in rows:
         r['summary'] = (r.get('summary') or '').strip()[:300]
     sums = {r['url']: cache['S:' + r['summary']] for r in rows if r['summary'] and 'S:' + r['summary'] in cache}
-    todo = sorted({r['title'] for r in rows if r.get('title') and r['title'] not in cache and brief.is_english(r['title'])})
-    todo_s = [] if titles_only else sorted({r['summary'] for r in rows if r['summary'] and 'S:' + r['summary'] not in cache and brief.is_english(r['summary']) and r['summary'] != r['title']})
+    todo = sorted({r['title'] for r in rows if r.get('title') and r['title'] not in cache and translation.is_foreign(r['title'])})
+    todo_s = [] if titles_only else sorted({r['summary'] for r in rows if r['summary'] and 'S:' + r['summary'] not in cache and translation.is_foreign(r['summary']) and r['summary'] != r['title']})
     status = 'ok'
     if todo or todo_s:
         names = installed(timeout=2)
@@ -38,9 +38,9 @@ def main():
         else:
             got = {}
             for i in range(0, len(todo), 20):
-                got.update(brief.translate(todo[i:i + 20]))
+                got.update(translation.translate(todo[i:i + 20]))
             for i in range(0, len(todo_s), 10):
-                for k, v in brief.translate(todo_s[i:i + 10]).items():
+                for k, v in translation.translate(todo_s[i:i + 10]).items():
                     cache['S:' + k] = v
             sums.update({r['url']: cache['S:' + r['summary']] for r in rows if r['summary'] and 'S:' + r['summary'] in cache})
             if got or sums:

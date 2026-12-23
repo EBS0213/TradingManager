@@ -6,11 +6,7 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/screener/view': ['./public/screener/app.html'],
     '/api/training/*': ['./public/training/data/**/*.json'],
-    // 종목 카드 차트의 한글 글꼴 조각 (lib/scoutcard.js)
-    '/api/telegram/daily': ['./lib/fonts/chart-kr.ttf', './lib/fonts/card-kr-bold.otf'],
   },
-  // 차트 PNG 변환기는 네이티브 모듈이라 번들하지 않고 그대로 둡니다
-  serverExternalPackages: ['@resvg/resvg-js'],
 
   async redirects() {
     return [

@@ -13,8 +13,7 @@
 | `SEC_UA` | 미국 공시 조회용 연락처 (API 키가 아님) | 무료 | 권장 |
 | `ECOS_API_KEY` | 한국 경제지표 | 무료 | 선택 |
 | `ROIC_API_KEY` | 미국 컨퍼런스콜 원문 | 무료 | 선택 |
-| `ANTHROPIC_API_KEY` | AI 분석, 뉴스 브리핑 | 유료 | 선택 |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | 텔레그램 알림 | 무료 | 선택 |
+| `ANTHROPIC_API_KEY` | AI 분석, 시황 브리핑 | 유료 | 선택 |
 
 ## 1. 먼저 설치하기
 
@@ -45,8 +44,6 @@ DART_KEY=""
 FRED_API_KEY=""
 ECOS_API_KEY=""
 SEC_UA=""
-TELEGRAM_BOT_TOKEN=""
-TELEGRAM_CHAT_ID=""
 BRIEF_MODEL=""
 ```
 
@@ -106,20 +103,12 @@ launchctl kickstart -k gui/$(id -u)/com.tm26.local.web
 
 ### `ANTHROPIC_API_KEY` (선택, 유료): Claude API
 
-- 쓰는 곳: 터미널의 AI 분석, 뉴스 브리핑
+- 쓰는 곳: 터미널의 AI 분석, 시황 브리핑
 - 받는 곳: <https://platform.claude.com/settings/keys> > Create key
 - 비용: 쓴 만큼 본인 계정에서 결제됨. Settings > Billing에서 크레딧을 먼저 구입
 - 켜는 법: 키를 넣고 `TM26_PAID_AI_ENABLED="1"`로 바꿔야 작동함 (기본값 `"0"`)
 - 참고: 키는 만들 때 한 번만 보이므로 바로 복사해 두세요. `BRIEF_MODEL`은 쓸 모델 이름이며, 비워 두면 자동으로 고릅니다.
-- 없으면: 외부 AI 기능만 꺼짐. 로컬 챗봇은 별개
-
-### `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (선택): 텔레그램 알림
-
-- 쓰는 곳: 브리핑과 종목 알림을 본인 텔레그램으로 받기 (정해진 시각에 자동으로 보내는 예약은 설치에 포함되지 않음)
-- 토큰: 텔레그램에서 @BotFather에게 `/newbot`을 보내면 발급됨
-- 방 번호: 만든 봇에게 아무 말이나 보낸 뒤 브라우저에서 `https://api.telegram.org/bot<본인토큰>/getUpdates`를 열어 `"chat":{"id":` 뒤의 숫자를 적음 (그룹이면 봇을 그룹에 초대하고 앞의 `-`도 포함)
-- 비용: 무료
-- 없으면: 알림만 보내지 않음
+- 없으면: 터미널의 AI 분석만 꺼짐. 시황 브리핑은 로컬 AI가 쓰고, 로컬 챗봇은 별개
 
 ## 4. 지금은 준비하지 않아도 되는 항목
 
@@ -129,7 +118,7 @@ launchctl kickstart -k gui/$(id -u)/com.tm26.local.web
 | `RESEND_API_KEY`, `MAIL_FROM` | 회원가입 인증 메일용. 로그인 없는 로컬 설치에서는 쓰지 않음. 받는 곳 <https://resend.com> |
 | `KRX_ID`, `KRX_PW` | 한국거래소 계정. 없으면 네이버 금융에서 자동으로 받음 |
 | `CRON_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | 인터넷 서버에 직접 올려 운영할 때만 사용 |
-| `DART_API_KEY`, `KIS_ENV`, `CARDNEWS_TELEGRAM_*` | 이 저장소에 없는 별도 자동화에서 쓰던 이름 |
+| `DART_API_KEY`, `KIS_ENV` | 이 저장소에 없는 별도 자동화에서 쓰던 이름 |
 
 아래 값은 설치할 때 자동으로 만들어집니다. 고치거나 지우지 마세요.
 
@@ -167,7 +156,5 @@ AI 챗봇은 API 키가 필요 없습니다. README의 "AI 챗봇과 비용"을 
 - **`JSONDecodeError`**: `web/.env.local`의 값 중 큰따옴표가 빠진 줄이 있습니다.
 - **"DART_KEY 가 필요합니다"**: `DART_KEY`가 비어 있습니다.
 - **키를 넣었는데 그대로임**: 2번의 방법으로 프로그램을 다시 시작했는지 확인하세요.
-
-`workers/news`의 `industry_brief_doc.py`, `send_cards_once.py`, `single_doc_test.py`는 제작자 컴퓨터의 다른 프로그램에 의존하므로 그대로는 실행되지 않습니다. 원래 있던 텔레그램 방 번호는 `여기에_방번호_입력`으로 바꿔 두었습니다. `industry_brief.py`를 쓰려면 본인 방 번호를 `TM26_BRIEF_CHAT` 환경변수로 지정하세요.
 
 발급 화면과 요금은 각 사이트 사정에 따라 바뀔 수 있습니다. (2026년 12월 23일 작성)
