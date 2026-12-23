@@ -3,7 +3,7 @@
 import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 
-const BASE='https://github.com/EBS0213/TradingManager/releases/download/'
+const BASE='https://github.com/EBS0213/TradingManager-reports/releases/download/'
 export const FEED_INDEX_URL=BASE+'research-data/reports-index.json'
 const MAX_PACKED=60_000_000,MAX_RAW=300_000_000
 const sha=value=>createHash('sha256').update(value).digest('hex')

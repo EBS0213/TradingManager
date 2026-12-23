@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {applyReports,feedEnabled,parseFeedBundle,parseFeedIndex,syncReports} from '../lib/terminal/research-feed.mjs'
-const BASE='https://github.com/EBS0213/TradingManager/releases/download/'
+const BASE='https://github.com/EBS0213/TradingManager-reports/releases/download/'
 const sha=value=>createHash('sha256').update(value).digest('hex')
 const item=(change={})=>({key:'r7',code:'AAA',title:'[AAA Corp(AAA) 분석보고서]',body:'<p>본문</p>',report_date:'2026-12-01',
   created_at:'2026-12-01T00:00:00Z',updated_at:null,sha256:'a'.repeat(64),
