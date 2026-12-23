@@ -52,6 +52,7 @@ let modelReady=false,server,browser,logs='';
   server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','8793'],{env,stdio:['ignore','pipe','pipe']});
   for(const stream of [server.stdout,server.stderr])stream.on('data',d=>{logs=(logs+d).slice(-5000)});
   for(let i=0;;i++){if(server.exitCode!==null||i>100)throw Error('Test server failed: '+logs);try{if((await fetch(origin+'/api/auth/me')).ok)break;}catch{}await pause(200);}
+  await fetch(origin+'/api/local/tour',{method:'POST',headers:{origin}}); // the first-run tour has its own test
   const send=(body,headers={origin})=>fetch(origin+'/api/calls/official',{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
   const get=route=>fetch(origin+route).then(r=>r.json()),calls=code=>get('/api/calls?code='+code).then(r=>r.items);
   for(const headers of [{},{origin:'http://evil.example'}])assert.equal((await send({action:'save-key',key:GOOD},headers)).status,403);

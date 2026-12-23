@@ -7,6 +7,7 @@ import TerminalDesk from "@/components/fincept/TerminalDesk";
 import { searchKey } from "@/components/fincept/data";
 import { ArrowLeft, ArrowRight, Terminal, LayoutGrid } from "lucide-react";
 import { HistoryViewContext } from "@/components/app/HistoryView";
+import FirstRunTour from "@/components/app/FirstRunTour";
 import GlobalSearch, { type Security } from "@/components/app/GlobalSearch";
 import { isIndexTerm, securityPage } from "@/lib/terminal/security-search.mjs";
 import { QueryClientProvider } from "@/components/bloomberg/providers/query-client-provider";
@@ -198,14 +199,14 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
         </div></div>
         <GlobalSearch onPick={openSecurity} onCommand={runCommand}/>
         <div className="tm-header-side tm-header-end"><nav className="tm-areas" aria-label="작업 영역">
-          <button className={selection.area === "terminal" ? "active" : ""} aria-pressed={selection.area === "terminal"} onClick={() => navigate("overview")}><Terminal size={14}/> 터미널 <small>TERMINAL</small></button>
-          <button className={selection.area === "trading" ? "active" : ""} aria-pressed={selection.area === "trading"} onClick={() => choose({ area: "trading", page: "dash" })}><LayoutGrid size={14}/> 트레이딩 <small>TRADING</small></button>
+          <button data-tour="terminal" className={selection.area === "terminal" ? "active" : ""} aria-pressed={selection.area === "terminal"} onClick={() => navigate("overview")}><Terminal size={14}/> 터미널 <small>TERMINAL</small></button>
+          <button data-tour="trading" className={selection.area === "trading" ? "active" : ""} aria-pressed={selection.area === "trading"} onClick={() => choose({ area: "trading", page: "dash" })}><LayoutGrid size={14}/> 트레이딩 <small>TRADING</small></button>
         </nav>
-        <div className="tm-workspace-meta"><button type="button" className="fc-button" aria-pressed={selection.page === "admin"} onClick={() => navigate("admin")}>설정</button></div></div>
+        <div className="tm-workspace-meta"><button type="button" data-tour="settings" className="fc-button" aria-pressed={selection.page === "admin"} onClick={() => navigate("admin")}>설정</button></div></div>
       </header>
       {selection.area === "terminal" ? <>
         <nav className="tm-section-nav fc-primary-nav" aria-label="터미널 주요 메뉴">
-          {resourceGroups.map(([id, label, home]) => <button key={id} className={!settingsPage && selectedGroup[0] === id ? "active" : ""} aria-pressed={!settingsPage && selectedGroup[0] === id} onClick={() => navigate(home)}>{label}</button>)}
+          {resourceGroups.map(([id, label, home]) => <button key={id} data-tour={id === "portfolio" ? id : undefined} className={!settingsPage && selectedGroup[0] === id ? "active" : ""} aria-pressed={!settingsPage && selectedGroup[0] === id} onClick={() => navigate(home)}>{label}</button>)}
         </nav>
         {!settingsPage && sectionResources.length > 1 ? <nav className="tm-section-nav fc-module-nav fc-subnav" aria-label={`${selectedGroup[1]} 세부 메뉴`}>
           {sectionResources.map(([id, label, code]) => <button key={id} title={resourceLabels[id]||code} className={selection.page.split("/")[0] === id ? "active" : ""} aria-pressed={selection.page.split("/")[0] === id} onClick={() => navigate(id)}>{resourceLabels[id]||code}</button>)}
@@ -218,6 +219,7 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
       </main>}
       {frameStarted && <div className="tm-legacy-content" hidden={native}><iframe ref={frame} src={`/screener/view?workspace=1#${initialFramePage}`} title="TradingManager 트레이딩 및 리서치" onLoad={syncFrame} /></div>}
       <footer className="fc-statusbar"><span><i/> TradingManager</span><span>EQ · FX · FI · CM · CR</span><WorkspaceClock/></footer>
+      <FirstRunTour/>
     </div>
   </HistoryViewContext.Provider></QueryClientProvider></Provider>;
 }

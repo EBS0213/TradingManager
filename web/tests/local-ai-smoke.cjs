@@ -32,6 +32,7 @@ let server,browser,logs='';
   server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','8792'],{env,stdio:['ignore','pipe','pipe']});
   for(const stream of [server.stdout,server.stderr])stream.on('data',d=>{logs=(logs+d).slice(-5000)});
   for(let i=0;;i++){if(server.exitCode!==null||i>100)throw Error('Test server failed: '+logs);try{if((await fetch(origin+'/api/auth/me')).ok)break;}catch{}await pause(200);}
+  await fetch(origin+'/api/local/tour',{method:'POST',headers:{origin}}); // the first-run tour has its own test
   const post=(body,headers={origin})=>fetch(origin+'/api/local-ai',{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)}).then(r=>r.status);
   assert.equal(await post({action:'pull',model:'gemma4:12b'},{}),403);
   assert.equal(await post({action:'pull',model:'gemma4:12b'},{origin:'http://evil.example'}),403);
