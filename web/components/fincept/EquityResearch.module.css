@@ -202,3 +202,6 @@
 /* 2026-12-23: 탭 줄이 세로 flex 안에서 눌려 19px로 납작해지던 것을 막고, 위 종목 머리글·아래 패널 제목과 간격을 둔다 */
 .tabs{flex:none;margin:6px 0 8px}
 .tabs button{padding:8px 18px;line-height:1.4}
+/* 2026-12-24: 내용이 화면보다 길면 칸을 눌러 자르지 않고 왼쪽 열(.mainCol)이 스크롤되게 한다 */
+.tradingTab{display:grid;gap:4px;flex:none;min-width:0}
+.newsPanel{flex:none}
