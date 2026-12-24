@@ -39,9 +39,10 @@ async function reachesEnd(page,name,where){
   assert.deepEqual(clipped,[],`${name}: 잘린 칸`);
   assert(await col.evaluate(e=>e.scrollHeight>e.clientHeight+20),`${name}: 스크롤할 내용이 있어야 합니다`);
   for(const selector of where){
-    await col.evaluate(e=>{e.scrollTop=0});await pause(100);
+    // 첫 화면 아래에 있는 칸은 윗부분이 보일 만큼만 내린 뒤 그 위에서 굴린다.
+    await col.evaluate((e,q)=>{e.scrollTop=0;const r=e.querySelector(q).getBoundingClientRect(),v=e.getBoundingClientRect();if(r.top>v.bottom-120)e.scrollTop=r.top-v.bottom+200;},selector);await pause(100);
     const box=await page.locator(selector).first().boundingBox(),view=await col.evaluate(e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom}});
-    const top=Math.max(box.y,view.top),bottom=Math.min(box.y+box.height,view.bottom);assert(bottom-top>40,`${name}: ${selector}이 처음 화면에 보여야 합니다`);
+    const top=Math.max(box.y,view.top),bottom=Math.min(box.y+box.height,view.bottom);assert(bottom-top>40,`${name}: ${selector}이 화면에 보여야 합니다`);
     await page.mouse.move(box.x+box.width*.4,(top+bottom)/2);
     for(let i=0;i<12;i++){await page.mouse.wheel(0,400);await pause(60);}
     const left=await col.evaluate(e=>e.scrollHeight-e.clientHeight-e.scrollTop);

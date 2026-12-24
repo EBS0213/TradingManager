@@ -60,6 +60,10 @@ export async function GET(request) {
     const found = result.find(row => String(row['코드'] || '').toUpperCase() === symbol)
     const fields = ['코드', '종목명', '시장', '종합점수', '등급', '감점', '감점사유', '점수내역',
       '통과개수', '제외사유', '부적합사유', '판정', 'RS', '편입상태', '잔류일', '실적판정',
+      // 판정과 점수의 근거 (lib/score-explain.ts)
+      '현재가', '50일선', '150일선', '200일선', '200일선_1개월전', '저점대비', '고점대비',
+      'EPS증가율', '매출증가율', 'EPS전년', '매출전년', 'EPS상태', '수급판정', '수축비', '수축_추세',
+      '일중변동5', '범위10', '고가20근접', '거래량5_50',
       'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']
     const row = found ? Object.fromEntries(fields.map(field => [field, found[field] ?? null])) : null
     return NextResponse.json({ ok: true, market, symbol, row, stamp: snap[0].stamp },
