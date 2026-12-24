@@ -23,7 +23,7 @@ test('없는 값은 지어내지 않고, 자료가 없어 받은 점수를 밝�
   assert.equal(cell(none,'KR','실적 판정').value,'자료 없음')
   assert.equal(part(none,'KR','고가').actual,'표시할 값이 없습니다')
   assert.equal(conditionList(none,'KR')[3].actual,null)
-  assert.match(part(failing,'KR','지속').actual,/한국은 기록하지 않음/)
+  assert.match(part(failing,'KR','지속').actual,/아직 첫 기록 전/)
 })
 test('한국과 미국의 기준과 특수한 실적을 구분한다',()=>{
   const us={...failing,편입상태:'유지',잔류일:12,수축비:.9,EPS증가율:null,매출증가율:null,EPS상태:'적자확대',점수내역:'[2.4,0,12,6,2.18,14,8.8,4,1.9]'}
@@ -35,4 +35,11 @@ test('한국과 미국의 기준과 특수한 실적을 구분한다',()=>{
 })
 test('제외 종목은 판정을 만들지 않는다',()=>{
   const row={제외사유:'ETF'};assert.equal(excluded(row),true);assert.deepEqual(conditionList(row,'KR'),[]);assert.deepEqual(scoreParts(row,'KR'),[])
+})
+test('한국 편입 기록: 시작일을 밝히고 기록에 없는 종목은 날수를 만들지 않는다',()=>{
+  const start={...failing,편입상태:'시작',잔류일:0,기록시작일:'2026-12-24'}
+  assert.equal(cell(start,'KR','편입 상태').value,'기록 시작');assert.equal(cell(start,'KR','조건 유지').value,'0일');assert.match(cell(start,'KR','조건 유지').note,/2026년 12월 24일부터 셉니다/)
+  const out={...failing,편입상태:'',잔류일:0,기록시작일:'2026-12-24'}
+  assert.equal(cell(out,'KR','조건 유지').value,'—');assert.match(cell(out,'KR','조건 유지').note,/7가지 이상/);assert.match(part(out,'KR','지속').actual,/기록 없음/)
+  assert.match(cell(failing,'KR','조건 유지').note,/첫 기록 전/)
 })

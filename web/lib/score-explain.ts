@@ -46,17 +46,25 @@ export function conditionList(row: ScoreRow, market: Market): Condition[] {
   return rows.map(([name, rule, actual], i) => ({ id: `c${i + 1}`, mark: MARKS[i], name, rule, actual, pass: row[`c${i + 1}`] === true }));
 }
 
+/** 한국은 2026-12-24부터 기록을 시작했습니다. 기록 시작일이 없는 회차는 첫 기록 전 결과입니다. */
+const notStarted = (row: ScoreRow, market: Market) => market === "KR" && !text(row["기록시작일"]);
+const sinceText = (row: ScoreRow) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text(row["기록시작일"])); return m ? `${+m[1]}년 ${+m[2]}월 ${+m[3]}일` : ""; };
+
 export function summaryItems(row: ScoreRow, market: Market): SummaryItem[] {
   const list = conditionList(row, market), failed = list.filter(item => !item.pass), passed = list.length - failed.length;
   const marks = failed.map(item => item.mark).join("");
-  const rs = numeric(row["RS"]), state = text(row["편입상태"]), days = numeric(row["잔류일"]), verdict = text(row["실적판정"]), result = text(row["판정"]);
+  const rs = numeric(row["RS"]), state = text(row["편입상태"]), verdict = text(row["실적판정"]), result = text(row["판정"]);
   const eps = growthText(numeric(row["EPS증가율"])), sales = growthText(numeric(row["매출증가율"]));
-  const unrecorded = market === "KR" ? "한국 종목은 아직 편입 기록을 남기지 않습니다" : "8가지 중 7가지 이상 통과한 종목만 기록합니다";
   const states: Record<string, [string, string]> = {
     NEW: ["새로 진입", "통과한 조건이 이번에 7가지 또는 8가지로 늘었습니다"],
     DOWN: ["한 단계 내려감", "8가지를 모두 통과하다가 7가지로 줄었습니다"],
-    유지: ["유지 중", "지난 회차와 같은 수의 조건을 지키고 있습니다"],
+    유지: ["유지 중", "지난 기록과 같은 수의 조건을 지키고 있습니다"],
+    시작: ["기록 시작", "첫 기록이라 언제 들어왔는지는 알 수 없습니다"],
   };
+  // 기록에 없는 종목도 잔류일은 0으로 오므로, 상태가 있을 때만 날수를 보여 줍니다.
+  const recorded = Boolean(states[state]), days = numeric(row["잔류일"]) ?? 0;
+  const unrecorded = notStarted(row, market) ? "아직 첫 기록 전입니다. 평일 16시 결과부터 기록합니다" : "8가지 중 7가지 이상 통과한 종목만 기록합니다";
+  const since = sinceText(row);
   // RS = 백분위 × 98 + 1 (rules.py compute_rs)
   const top = rs === null ? null : Math.max(1, Math.round((1 - (rs - 1) / 98) * 100));
   const growth = `EPS ${eps ?? "자료 없음"}(기준 ${signed(E.eps, 0)})\n매출 ${sales ?? "자료 없음"}(기준 ${signed(E.sales, 0)})`;
@@ -74,7 +82,7 @@ export function summaryItems(row: ScoreRow, market: Market): SummaryItem[] {
     { label: "RS 순위", value: rs === null ? "—" : String(rs), note: rs === null ? "주가 이력이 부족해 계산하지 못했습니다" : `${market === "KR" ? "한국" : "미국"} 종목 중 상위 약 ${top}%. ${C.rs} 이상이면 통과\n최근 1년 수익률 순위이며 3개월을 가장 크게 봅니다` },
     earnings,
     { label: "편입 상태", value: states[state]?.[0] ?? "—", note: states[state]?.[1] ?? unrecorded },
-    { label: "조건 유지", value: days === null ? "—" : `${days}일`, note: days === null ? unrecorded : "같은 수의 조건을 이어서 지킨 날수입니다" },
+    { label: "조건 유지", value: recorded ? `${days}일` : "—", note: recorded ? `같은 수의 조건을 이어서 지킨 날수입니다${since ? `\n${since}부터 셉니다` : ""}` : unrecorded },
   ];
 }
 
@@ -112,7 +120,7 @@ export function scoreParts(row: ScoreRow, market: Market): Part[] {
       })()],
       고점: () => ["52주 최고가와의 거리", "1년 최고가에 얼마나 가까운지", `최고가면 만점, ${signed(item.zero, 0)}면 0점`, value("고점대비", v => `최고가보다 ${signed(v)}`)],
       VCP: () => ["가격 폭 축소", "쉬어 가는 동안 가격의 출렁임이 줄었는지", `처음의 ${trim(item.full, 2)}배 이하면 만점, ${trim(item.zero, 2)}배면 0점`, value("수축비", v => `처음의 ${trim(v, 2)}배${text(row["수축_추세"]) === "수축" ? " · 차례로 줄어 60% 이상 보장" : ""}`, "잴 수 없음")],
-      지속: () => ["추세 지속", "조건을 며칠째 지키고 있는지", `${item.full}일 이상이면 만점`, (() => { const v = n("잔류일"); return v === null ? missing(market === "KR" ? "한국은 기록하지 않음" : "7가지 이상 통과한 기록 없음") : { actual: `${v}일째${v === 0 ? ` · ${middle}` : ""}`, assumed: false }; })()],
+      지속: () => ["추세 지속", "조건을 며칠째 지키고 있는지", `${item.full}일 이상이면 만점`, (() => { const v = text(row["편입상태"]) ? n("잔류일") ?? 0 : null; return v === null ? missing(notStarted(row, market) ? "아직 첫 기록 전" : "7가지 이상 통과한 기록 없음") : { actual: `${v}일째${v === 0 ? ` · ${middle}` : ""}`, assumed: false }; })()],
       변동: () => ["하루 가격 폭", "최근 5일 동안 하루 고가와 저가의 차이", `${share(item.full, 0)} 이하면 만점, ${share(item.zero, 0)} 이상이면 0점`, value("일중변동5", v => `하루 평균 ${share(v)}`)],
       범위: () => ["10일 가격 범위", "최근 10일 최고가와 최저가의 차이", `${share(item.full, 0)} 이하면 만점, ${share(item.zero, 0)} 이상이면 0점`, value("범위10", v => `차이 ${share(v)}`)],
       고가: () => ["20일 최고가와의 거리", "최근 20일 최고가에 얼마나 가까운지", `${signed(item.full, 0)} 이내면 만점, ${signed(item.zero, 0)} 아래면 0점`, value("고가20근접", v => `최고가보다 ${signed(v)}`)],

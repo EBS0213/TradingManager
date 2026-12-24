@@ -89,6 +89,9 @@ def main(argv) -> int:
     df = supply.apply(df, s)
     df = watchlist.attach(df)
     df = report.mark_new(df)
+    # 조건을 며칠째 지키는지 — 16시 이후 그날 첫 결과로만 갱신합니다. 점수(write_html·write_csv)보다 먼저 붙입니다.
+    if '--test' not in argv:
+        df = report.track_streak(df, closed=ohlcv['date'].max().date() == report.now_kst().date())
     stats = rules.summarize(df)
 
     path = report.write_html(df, stats, s)
