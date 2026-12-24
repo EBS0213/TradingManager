@@ -1,4 +1,5 @@
 import {sectorPeers} from './sector-peers.mjs'
+import {regularPriceInfos} from '../kr-regular.mjs'
 import {equityComparator} from './equity-sort.mjs'
 import {enrichKoreanDetails} from './equities-kr-enrichment-data.mjs'
 import {koreanFilingDetails} from './equities-kr-enrichment'
@@ -107,12 +108,12 @@ export async function koreanEquityPeers({symbol,page,pageSize}){
 export async function koreanEquityDetail(symbol){
   if(!koreanEquitySymbol(symbol))throw new RangeError('한국 종목코드 형식이 올바르지 않습니다.')
   // Direct detail lookup does not need to crawl the full universe first.
-  const data=await cachedEconomy(`equity_kr_detail_v3_${symbol}`,TTL,async()=>{
+  const data=await cachedEconomy(`equity_kr_detail_v4_${symbol}`,TTL,async()=>{
     const deadline=AbortSignal.timeout(25000)
     const [basic,integrated,bars,meta,quarter,annual]=await Promise.allSettled([
       request(`https://m.stock.naver.com/api/stock/${symbol}/basic`,deadline),
       request(`https://m.stock.naver.com/api/stock/${symbol}/integration`,deadline),
-      request(`https://api.stock.naver.com/chart/domestic/item/${symbol}?periodType=dayCandle&count=400`,deadline),snapshot(),
+      request(`https://api.stock.naver.com/chart/domestic/item/${symbol}?periodType=dayCandle&count=400`,deadline).then(async body=>({...body,priceInfos:await regularPriceInfos(symbol,body.priceInfos)})),snapshot(),
       request(`https://m.stock.naver.com/api/stock/${symbol}/finance/quarter`,deadline),request(`https://m.stock.naver.com/api/stock/${symbol}/finance/annual`,deadline),
     ])
     const quote=basic.status==='fulfilled'?koreanQuote(basic.value):null

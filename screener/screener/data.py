@@ -7,18 +7,20 @@
 · 종목별로 요청하므로 첫 실행은 10~25분 걸립니다. 두 번째부터는 3~6분입니다.
 """
 from __future__ import annotations
+import json
 import os
 import time
 import datetime as dt
 import concurrent.futures as cf
 import pandas as pd
 
-from . import config
+from . import config, regular
 from .sources import pick
 
 CACHE = os.path.join(config.DATA_DIR, 'ohlcv.parquet')
 META = os.path.join(config.DATA_DIR, 'tickers.parquet')
 SECTOR = os.path.join(config.DATA_DIR, 'sectors.parquet')
+REGULAR = os.path.join(os.environ.get('TM26_LOCAL_DATA', os.path.join(config.BASE_DIR, '..', 'data')), 'kr-regular')
 
 _SRC = None
 
@@ -129,6 +131,28 @@ def _prefilter(tickers: pd.DataFrame, s, verbose=True) -> list[str]:
     return out
 
 
+def export_regular(have: pd.DataFrame) -> None:
+    """웹 차트·셋업이 같은 값을 쓰도록 정규장 시·고·저·종가를 종목별로 내보냅니다 (web/lib/kr-regular.mjs)."""
+    os.makedirs(REGULAR, exist_ok=True)
+    x = have[have['official'].eq(True) & (have['date'] >= regular.SINCE)]
+    day = x['date'].dt.strftime('%Y%m%d')
+    x = x.assign(day=day)
+    for code, g in x.groupby('code'):
+        rows = [[d, *map(int, v)] for d, *v in g[['day', 'open', 'high', 'low', 'close']].itertuples(index=False)]
+        path = os.path.join(REGULAR, f'{code}.json')
+        with open(path + '.tmp', 'w') as f:
+            json.dump(rows, f, separators=(',', ':'))
+        os.replace(path + '.tmp', path)
+
+
+def _full(src, code, start, end):
+    try:
+        df = src.ohlcv(code, start, end)
+        return df if len(df) else None
+    except Exception:
+        return None
+
+
 def update_ohlcv(s, days: int = 400, verbose: bool = True,
                  tickers: pd.DataFrame | None = None) -> pd.DataFrame:
     src = source(s, verbose)
@@ -185,6 +209,23 @@ def update_ohlcv(s, days: int = 400, verbose: bool = True,
     if chunks:
         new = pd.concat(chunks, ignore_index=True)
         new = new[['date', 'code', 'open', 'high', 'low', 'close', 'volume', 'value']]
+        if len(have) and hasattr(src, 'quotes'):
+            # 분할·감자로 과거 가격이 다시 조정됐거나 처음 들어온 종목은 전체 기간을 새로 받습니다.
+            #  최근 며칠만 바꾸면 옛 가격과 척도가 달라 이동평균·52주 고저가 틀어집니다.
+            redo = regular.adjusted_codes(new, have) | (set(new['code']) - set(have['code']))
+            if redo:
+                first = min(have['date'].min().date(), end - dt.timedelta(days=int(days * 1.6)))
+                with cf.ThreadPoolExecutor(max_workers=s.max_workers) as ex:
+                    full = [f for f in ex.map(lambda c: _full(src, c, first, end), sorted(redo)) if f is not None]
+                if full:
+                    full = pd.concat(full, ignore_index=True)[list(new.columns)]
+                    got = set(full['code'])
+                    new = pd.concat([new[~new['code'].isin(got)], full], ignore_index=True)
+                    have = have[~have['code'].isin(got)]
+                    if verbose:
+                        print(f'[데이터] 가격이 조정됐거나 새로 들어온 {len(got):,}종목은 전체 기간을 다시 받았습니다.')
+        if hasattr(src, 'quotes'):
+            new = regular.apply(new, have, src, workers=s.max_workers, verbose=verbose)
         if len(have):
             key = set(zip(new['code'], new['date']))
             keep = ~pd.Series(list(zip(have['code'], have['date']))).isin(key)
@@ -214,6 +255,8 @@ def update_ohlcv(s, days: int = 400, verbose: bool = True,
     have = have.sort_values(['code', 'date']).drop_duplicates(
         ['code', 'date'], keep='last').reset_index(drop=True)
     have.to_parquet(CACHE, index=False)
+    if 'official' in have:
+        export_regular(have)
     if verbose:
         print(f'[데이터] 준비 완료 — {have["code"].nunique():,}종목 / '
               f'{have["date"].nunique()}거래일')

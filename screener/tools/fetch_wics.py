@@ -56,10 +56,16 @@ def log(m):
     print(f'[{dt.datetime.now():%H:%M:%S}] {m}', flush=True)
 
 
-def _get(url: str) -> dict:
+def _get(url: str, tries: int = 3) -> dict:
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read().decode('utf-8', 'replace'))
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read().decode('utf-8', 'replace'))
+        except Exception:
+            if i == tries - 1:
+                raise
+            time.sleep(2 * (i + 1))
 
 
 def _clean(name: str) -> str:
@@ -68,14 +74,13 @@ def _clean(name: str) -> str:
 
 
 def fetch(day: str) -> pd.DataFrame:
+    """그날의 분류. 하나라도 못 받으면 예외를 냅니다 — 빠진 업종으로 덮어쓰지 않습니다."""
     rows = []
     for cd in CODES:
         try:
             j = _get(URL.format(dt=day, cd=cd))
         except Exception as e:
-            log(f'   · {cd} 실패({e})')
-            time.sleep(SLEEP)
-            continue
+            raise ConnectionError(f'{cd} — {e}') from e
         lst = j.get('list') or []
         for x in lst:
             code = str(x.get('CMP_CD') or '').zfill(6)
@@ -88,7 +93,18 @@ def fetch(day: str) -> pd.DataFrame:
             })
         log(f'   {cd} {_clean((lst[0] or {}).get("IDX_NM_KOR")) if lst else "-":<16} {len(lst):>4}종목')
         time.sleep(SLEEP)
-    return pd.DataFrame(rows).drop_duplicates('code')
+    return pd.DataFrame(rows, columns=['code', 'wics중분류', 'wics대분류']).drop_duplicates('code')
+
+
+def refresh_if_old(days: float = 7.5) -> None:
+    """일요일 갱신이 실패했으면 스크리닝 때 다시 받습니다. 실패해도 스크리닝은 이어집니다."""
+    try:
+        if os.path.exists(OUT) and time.time() - os.path.getmtime(OUT) < days * 86400:
+            return
+        log('업종 분류가 오래되어 다시 받습니다')
+        main()
+    except Exception as e:
+        log(f'업종 분류를 받지 못했습니다({e}) — 받아 둔 것으로 진행합니다')
 
 
 def main() -> int:
@@ -97,10 +113,15 @@ def main() -> int:
     for _ in range(7):
         d = day.strftime('%Y%m%d')
         log(f'{d} 기준으로 받아봅니다')
-        df = fetch(d)
+        try:
+            df = fetch(d)
+        except ConnectionError as e:
+            log(f'[오류] 연결 문제로 받지 못했습니다({e}) — 받아 둔 분류를 그대로 두고, 다음 스크리닝 때 다시 받습니다')
+            return 1
         if len(df) > 500:
             os.makedirs(os.path.dirname(OUT), exist_ok=True)
-            df.to_parquet(OUT, index=False)
+            df.to_parquet(OUT + '.tmp', index=False)
+            os.replace(OUT + '.tmp', OUT)
             log(f'저장 — {len(df):,}종목 / 중분류 {df["wics중분류"].nunique()}개 '
                 f'/ 대분류 {df["wics대분류"].nunique()}개 → {OUT}')
             return 0

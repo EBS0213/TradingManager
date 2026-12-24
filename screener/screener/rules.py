@@ -758,9 +758,29 @@ def _accumulation(close: pd.DataFrame, volume: pd.DataFrame, days: int = 50) -> 
     return res
 
 
+def _change(close: pd.DataFrame) -> pd.Series:
+    """전일 종가 대비 등락률. close 는 빈 날을 채우기 전의 표입니다.
+
+    제공처가 하루치를 통째로 빠뜨리면(2026-12-22 미국) 이틀치 변화가 하루 등락률로 보입니다.
+    매일 거래되던 종목의 5% 넘게가 같은 날 비었으면 자료 누락으로 보고, 그 종목은 비워 둡니다.
+    거래정지처럼 몇 종목만 빈 날은 지금처럼 마지막 거래 가격과 견줍니다.
+    """
+    filled = close.ffill()
+    if len(close) < 2:
+        return pd.Series(np.nan, index=close.columns)
+    out = filled.iloc[-1] / filled.iloc[-2] - 1
+    before = close.iloc[-22:-2]
+    regular = before.notna().sum() >= len(before) * 0.9
+    for row in (close.iloc[-1], close.iloc[-2]):
+        gap = row.isna() & regular
+        if regular.any() and gap.sum() > regular.sum() * 0.05:
+            out[gap] = np.nan
+    return out
+
+
 def screen(ohlcv: pd.DataFrame, tickers: pd.DataFrame, sectors: pd.DataFrame,
-           s) -> pd.DataFrame:
-    """전 종목 판정 결과를 담은 표를 돌려줍니다."""
+           s, sessions=()) -> pd.DataFrame:
+    """전 종목 판정 결과를 담은 표를 돌려줍니다. sessions 는 자료에 있어야 할 최근 거래일입니다."""
     global LAST_EXCLUDED
     LAST_EXCLUDED = pd.DataFrame(columns=['코드', '종목명', '시장', '제외사유'])
     close = to_wide(ohlcv, 'close')
@@ -783,6 +803,8 @@ def screen(ohlcv: pd.DataFrame, tickers: pd.DataFrame, sectors: pd.DataFrame,
     #  → 최근 10거래일 중 실제 거래가 5일 미만이면 뺍니다.
     #    반나절 정지·공휴일 정도는 통과하고, 멈춘 종목만 걸립니다.
     recent_days = close.iloc[-10:].notna().sum()
+    expected = [pd.Timestamp(d) for d in sessions if close.index[0] < pd.Timestamp(d) <= close.index[-1]]
+    change = _change(close.reindex(close.index.union(expected)))
     close = close.ffill()
 
     px = close.iloc[-1]
@@ -838,7 +860,7 @@ def screen(ohlcv: pd.DataFrame, tickers: pd.DataFrame, sectors: pd.DataFrame,
 
     df['통과개수'] = df[CONDS].sum(axis=1)
     # 전일 종가 대비 등락률 (화면에서 현재가 옆에 표시)
-    df['등락률'] = (px / close.iloc[-2] - 1) if len(close) >= 2 else np.nan
+    df['등락률'] = change
     df['저점대비'] = df['현재가'] / df['52주최저'] - 1
     df['고점대비'] = df['현재가'] / df['52주최고'] - 1
     # 직전 고점을 넘어섰으면 + 로 나옵니다 ("3.2% 넘어섰다")

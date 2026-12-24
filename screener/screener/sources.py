@@ -226,6 +226,46 @@ class Naver:
         return df
 
 
+    # ── 정규장 시세 (regular.py 가 씁니다) ─────────────────────────
+    QUOTE = 'https://polling.finance.naver.com/api/realtime/domestic/stock/'
+    DAILY = 'https://m.stock.naver.com/api/stock/{code}/price'
+
+    def quotes(self, codes, size: int = 50) -> dict:
+        """실시간 시세 → {코드: {date, open, high, low, close, base}} . base 는 정규장 전일 기준가."""
+        out = {}
+        for i in range(0, len(codes), size):
+            try:
+                got = self._json(self.QUOTE + ','.join(codes[i:i + size])).get('datas') or []
+            except Exception as e:
+                print(f'[안내] 정규장 시세 {size}종목을 못 받았습니다({e}).')
+                continue
+            for d in got:
+                close, diff = self._n(d.get('closePrice')), self._n(d.get('compareToPreviousClosePrice'))
+                if not close or not d.get('localTradedAt'):
+                    continue
+                out[str(d['itemCode'])] = {
+                    'date': str(d['localTradedAt'])[:10], 'close': close,
+                    'base': None if diff is None else close - diff,
+                    'open': self._n(d.get('openPrice')), 'high': self._n(d.get('highPrice')),
+                    'low': self._n(d.get('lowPrice'))}
+            time.sleep(self.delay)
+        return out
+
+    def daily_base(self, code: str, pages: int = 1) -> list:
+        """일별 시세 → [{date, close, base}] . base 는 그날의 정규장 전일 기준가(분할 소급 없음)."""
+        out = []
+        for page in range(1, pages + 1):
+            rows = self._json(self.DAILY.format(code=code), {'pageSize': 60, 'page': page}) or []
+            for r in rows:
+                close, diff = self._n(r.get('closePrice')), self._n(r.get('compareToPreviousClosePrice'))
+                if close and diff is not None:
+                    out.append({'date': pd.Timestamp(r['localTradedAt']), 'close': close, 'base': close - diff})
+            time.sleep(self.delay)
+            if len(rows) < 60:
+                break
+        return out
+
+
 # ══════════════════════════ pykrx (KRX 계정 필요) ══════════════════════════
 class Pykrx:
     name = 'pykrx (KRX)'

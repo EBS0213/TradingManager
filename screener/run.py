@@ -71,6 +71,8 @@ def main(argv) -> int:
             return 1
         sectors = data.load_sectors(s)
         log(f'업종 정보 {len(sectors):,}건')
+        from tools.fetch_wics import refresh_if_old
+        refresh_if_old()
         ohlcv = data.update_ohlcv(s, tickers=tickers)
         ohlcv = data.apply_intraday(ohlcv, s)
         # 자동 실행: 오늘 시세가 없으면(휴장일 등) 전날 자료를 새 결과처럼 올리지 않습니다.
