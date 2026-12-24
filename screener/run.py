@@ -73,6 +73,10 @@ def main(argv) -> int:
         log(f'업종 정보 {len(sectors):,}건')
         ohlcv = data.update_ohlcv(s, tickers=tickers)
         ohlcv = data.apply_intraday(ohlcv, s)
+        # 자동 실행: 오늘 시세가 없으면(휴장일 등) 전날 자료를 새 결과처럼 올리지 않습니다.
+        if '--today-only' in argv and ohlcv['date'].max().date() != dt.date.today():
+            log(f'오늘 시세가 없습니다(마지막 {ohlcv["date"].max():%Y-%m-%d}) — 결과를 만들지 않습니다.')
+            return 3
 
     log('8개 조건을 판정합니다.')
     df = rules.screen(ohlcv, tickers, sectors, s)

@@ -161,8 +161,8 @@ def mark_new(df: pd.DataFrame) -> pd.DataFrame:
       · 신규 — 지난번엔 8조건을 다 못 채웠는데 이번에 채운 종목
       · 이탈 — 지난번엔 8조건을 다 채웠는데 이번에 하나라도 깨진 종목
 
-    기준이 되는 '지난번'은 history.csv 에 기록된 **직전 실행 한 번**입니다.
-    같은 날 여러 번 돌리면 그 직전 실행이 기준이 됩니다.
+    기준이 되는 '지난번'은 history.csv 에 기록된 **오늘 이전의 마지막 실행**입니다.
+    하루에 여러 번 돌려도 늘 전 거래일 마감 결과와 비교합니다.
     """
     passed = set(df.loc[df['판정'] == '통과', '코드'])
     prev = set()
@@ -170,7 +170,8 @@ def mark_new(df: pd.DataFrame) -> pd.DataFrame:
         try:
             h = pd.read_csv(HISTORY, dtype={'코드': str})
             if len(h):
-                last_run = h['실행시각'].max()
+                before = h.loc[h['실행시각'].str[:10] < now_kst().strftime('%Y-%m-%d'), '실행시각']
+                last_run = before.max() if len(before) else h['실행시각'].max()
                 prev = set(h.loc[h['실행시각'] == last_run, '코드'])
         except Exception:
             prev = set()
