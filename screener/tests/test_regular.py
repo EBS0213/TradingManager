@@ -57,7 +57,7 @@ class Regular(unittest.TestCase):
         self.assertEqual(out['high'].iloc[-1], 184400)                         # 오늘 고가도 정규장 값
 
     def test_settled_day_is_not_overwritten_next_day(self):
-        have = regular.apply(RAW, pd.DataFrame(), Src(QUOTE, DAILY), now=dt.datetime(2026, 12, 24, 16, 0), verbose=False)
+        have = regular.apply(RAW, pd.DataFrame(), Src(QUOTE, DAILY), now=dt.datetime(2026, 12, 24, 15, 45), verbose=False)
         self.assertTrue(have['official'].all())
         evening = RAW.copy()
         evening.loc[2, ['high', 'close']] = [190000, 189000]
@@ -65,6 +65,21 @@ class Regular(unittest.TestCase):
         out = regular.apply(evening, have, src, now=dt.datetime(2026, 12, 28, 10, 0), verbose=False)
         self.assertEqual((closes(out)['1224'], out['high'].iloc[-1]), (183100, 184400))
         self.assertEqual(src.daily_calls, [])
+
+    def test_after_hours_uses_the_regular_session(self):
+        # 16시부터 시세는 시간외 가격으로 움직입니다 — 동시호가 종가를 분봉에서 가져옵니다.
+        src = Src(QUOTE, DAILY)
+        src.session = lambda code, day: {'high': 185000, 'low': 181600, 'close': 183700}
+        out = regular.apply(RAW, pd.DataFrame(), src, now=dt.datetime(2026, 12, 24, 16, 1), verbose=False)
+        self.assertEqual(closes(out)['1224'], 183700)
+        self.assertTrue(out['official'].all())
+
+        src.session = lambda code, day: 1 / 0                     # 못 받으면 확정하지 않습니다
+        again = regular.apply(RAW, pd.DataFrame(), src, now=dt.datetime(2026, 12, 24, 16, 1), verbose=False)
+        self.assertEqual(again.sort_values('date')['official'].tolist()[-1], False)
+
+        later = regular.apply(RAW, out, src, now=dt.datetime(2026, 12, 24, 19, 0), verbose=False)
+        self.assertEqual(closes(later)['1224'], 183700)           # 굳힌 값은 저녁에도 그대로
 
     def test_unknown_day_stays_unconfirmed(self):
         out = regular.apply(RAW, pd.DataFrame(), Src(QUOTE, {'005930': []}), now=dt.datetime(2026, 12, 24, 14, 0), verbose=False)

@@ -229,6 +229,7 @@ class Naver:
     # ── 정규장 시세 (regular.py 가 씁니다) ─────────────────────────
     QUOTE = 'https://polling.finance.naver.com/api/realtime/domestic/stock/'
     DAILY = 'https://m.stock.naver.com/api/stock/{code}/price'
+    MINUTE = 'https://api.stock.naver.com/chart/domestic/item/{code}/minute'
 
     def quotes(self, codes, size: int = 50) -> dict:
         """실시간 시세 → {코드: {date, open, high, low, close, base}} . base 는 정규장 전일 기준가."""
@@ -250,6 +251,17 @@ class Naver:
                     'low': self._n(d.get('lowPrice'))}
             time.sleep(self.delay)
         return out
+
+    def session(self, code: str, day) -> dict:
+        """그날 정규장(09:00~15:59) 분봉 → {high, low, close}. 거래가 없었으면 {}."""
+        d = f'{day:%Y%m%d}'
+        rows = self._json(self.MINUTE.format(code=code), {'startDateTime': d + '0900', 'endDateTime': d + '1559'}) or []
+        rows = [r for r in rows if d + '0900' <= str(r.get('localDateTime'))[:12] <= d + '1559' and self._n(r.get('currentPrice'))]
+        if not rows:
+            return {}
+        rows.sort(key=lambda r: r['localDateTime'])
+        return {'high': max(self._n(r['highPrice']) for r in rows), 'low': min(self._n(r['lowPrice']) for r in rows),
+                'close': self._n(rows[-1]['currentPrice'])}
 
     def daily_base(self, code: str, pages: int = 1) -> list:
         """일별 시세 → [{date, close, base}] . base 는 그날의 정규장 전일 기준가(분할 소급 없음)."""
