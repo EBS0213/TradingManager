@@ -56,6 +56,15 @@ def now():
     return time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
 
 
+def unused(folder, name, suffix=''):
+    """A path that does not exist yet. The clock alone is not enough: on Windows it can stand still for 15 ms."""
+    path, number = folder / (name + suffix), 0
+    while os.path.lexists(path):
+        number += 1
+        path = folder / f'{name}_{number}{suffix}'
+    return path
+
+
 def retry(operation, seconds=30):
     """Windows keeps files locked briefly after a process ends or while a scanner reads them."""
     limit = time.monotonic() + (seconds if WINDOWS else 0)
@@ -371,7 +380,7 @@ class Update:
     # ---- swap --------------------------------------------------------------------------------
     def keep_edits(self, plan):
         """Program files somebody changed are replaced, but a copy stays in data/changed-files."""
-        folder = self.root / 'data/changed-files' / time.strftime('%Y%m%d-%H%M%S')
+        folder = unused(self.root / 'data/changed-files', time.strftime('%Y%m%d-%H%M%S'))
         kept = []
         for name in [*plan['files'], *plan['remove']]:
             current = self.root / name
@@ -446,8 +455,8 @@ class Update:
             current, saved = self.root / name, self.old / name
             if saved.exists():
                 if current.exists():
-                    discarded = self.dir / 'discarded' / f'{time.time_ns()}'
-                    discarded.parent.mkdir(exist_ok=True)
+                    (self.dir / 'discarded').mkdir(exist_ok=True)
+                    discarded = unused(self.dir / 'discarded', current.name)
                     retry(lambda: os.rename(current, discarded))
                 retry(lambda: os.rename(saved, current))
         for name in [*plan['files'], *plan['remove']]:
@@ -619,7 +628,7 @@ class Service:
     def dump(self):
         folder = self.root / 'data/backups'
         folder.mkdir(parents=True, exist_ok=True)
-        target = folder / f'before-update-{time.strftime("%Y%m%d-%H%M%S")}.dump'
+        target = unused(folder, f'before-update-{time.strftime("%Y%m%d-%H%M%S")}', '.dump')
         partial = target.with_suffix('.part')
         failure = '기록을 백업하지 못해 업데이트하지 않았습니다.'
         self.pg('pg_dump', '-Fc', '-f', str(partial), self.database().path.lstrip('/'), failure=failure)

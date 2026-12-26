@@ -257,6 +257,20 @@ class Updating(unittest.TestCase):
         self.assertEqual((self.status()['state'], self.status()['error']), ('rolledback', '새 버전이 정상으로 열리지 않았습니다.'))
         self.assertFalse(self.update.journal_file.exists())
 
+    def test_a_clock_that_stands_still_does_not_mix_up_folders(self):
+        edited = self.root / 'web/app/page.js'
+        with patch.object(updater.time, 'strftime', return_value='20260101-000000'), patch.object(updater.time, 'time_ns', return_value=1):
+            for text in ('first edit', 'second edit'):
+                edited.write_text(text)
+                self.update.prepare(NEW, self.service)
+                self.service.healthy = False
+                with self.assertRaises(UpdateError):
+                    self.update.apply(self.service)
+                self.assertEqual(edited.read_text(), text)
+        copies = sorted(path.read_text() for path in (self.root / 'data/changed-files').rglob('page.js'))
+        self.assertEqual(copies, ['first edit', 'second edit'])
+        self.assertFalse((self.update.dir / 'discarded').exists())
+
     def test_failed_backup_leaves_the_old_version_running(self):
         self.update.prepare(NEW, self.service)
         with patch.object(Service, 'dump', side_effect=UpdateError('기록을 백업하지 못해 업데이트하지 않았습니다.')), self.assertRaises(UpdateError):
