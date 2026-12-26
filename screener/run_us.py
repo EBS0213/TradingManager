@@ -225,7 +225,10 @@ def main(argv) -> int:
 
     # ── 판정 ────────────────────────────────────────────────
     log('8개 조건을 판정합니다')
-    df = rules.screen(ohlcv, tickers, sectors, s)
+    df = rules.screen(ohlcv, tickers, sectors, s, us_data.sessions())
+    blank = int(df['등락률'].isna().sum())
+    if blank:
+        log(f'   · 최근 거래일 자료가 빠져 등락률을 비운 종목 {blank:,}개')
     # 히트맵을 핀비즈처럼 2단으로 그리려고 대분류를 함께 보냅니다 (2026-08-30).
     #  세부 업종이 130가지라 그대로 그리면 칸이 잘아 이름이 안 보입니다.
     #  큰 칸 = 대분류(11갈래) · 그 안의 작은 칸 = 종목.

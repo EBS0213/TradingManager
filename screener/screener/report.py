@@ -32,7 +32,7 @@ STREAK = os.path.join(config.DATA_DIR, 'streak.csv')
 CLOSING_HOUR = 16
 
 
-def track_streak(df: pd.DataFrame, now=None) -> pd.DataFrame:
+def track_streak(df: pd.DataFrame, now=None, closed: bool = True) -> pd.DataFrame:
     """
     조건을 며칠째 지키고 있는지 셉니다.
 
@@ -46,11 +46,13 @@ def track_streak(df: pd.DataFrame, now=None) -> pd.DataFrame:
       · 그 뒤로는 하루 지날 때마다 1일씩 쌓입니다.
 
     6개 이하로 내려가면 기록을 지웁니다. 다시 올라오면 NEW 부터 새로 셉니다.
+    기록이 하나도 없던 첫날은 새로 들어온 것인지 알 수 없으므로 NEW 대신 '시작' 으로 적습니다.
+    closed=False 면(휴장일 등 오늘 시세가 없을 때) 하루를 더하지 않습니다.
     """
     now = now or now_kst()
     today = now.strftime('%Y-%m-%d')
 
-    prev, last_day = {}, ''
+    prev, last_day, since = {}, '', ''
     if os.path.exists(STREAK):
         try:
             h = pd.read_csv(STREAK, dtype={'코드': str})
@@ -58,6 +60,8 @@ def track_streak(df: pd.DataFrame, now=None) -> pd.DataFrame:
                 prev[str(r['코드'])] = (int(r['단계']), int(r['일수']), str(r.get('표시', '')))
             if len(h):
                 last_day = str(h.iloc[0].get('갱신일', ''))
+                v = h.iloc[0].get('시작일', '')
+                since = '' if pd.isna(v) else str(v)
         except Exception:
             prev, last_day = {}, ''
 
@@ -65,9 +69,12 @@ def track_streak(df: pd.DataFrame, now=None) -> pd.DataFrame:
     #  CLOSING_HOUR 는 모듈 변수라 미국 실행에서는 7 로 바뀌어 있습니다.
     #  같은 날 두 번째 실행부터는 last_day == today 라 갱신하지 않습니다
     #  (미국 22:30 실행이 07:00 에 정한 값을 흔들지 않도록).
-    is_final = (now.hour >= CLOSING_HOUR) and (last_day != today)
+    is_final = closed and (now.hour >= CLOSING_HOUR) and (last_day != today)
 
     if is_final:
+        first = not os.path.exists(STREAK)
+        if first:
+            since = today
         level = {}
         for code, n in zip(df['코드'], df['통과개수']):
             if n >= 8:
@@ -83,9 +90,10 @@ def track_streak(df: pd.DataFrame, now=None) -> pd.DataFrame:
             elif p and p[0] == 8 and lv == 7:
                 state[code] = (lv, 0, 'DOWN')
             else:
-                state[code] = (lv, 0, 'NEW')
+                state[code] = (lv, 0, '시작' if first else 'NEW')
 
-        pd.DataFrame([{'코드': c, '단계': v[0], '일수': v[1], '표시': v[2], '갱신일': today}
+        extra = {'시작일': since} if since else {}
+        pd.DataFrame([{'코드': c, '단계': v[0], '일수': v[1], '표시': v[2], '갱신일': today, **extra}
                       for c, v in state.items()]) \
             .to_csv(STREAK, index=False, encoding='utf-8-sig')
         print(f'[잔류] 마감 기준으로 갱신했습니다 — {len(state):,}종목')
@@ -97,6 +105,7 @@ def track_streak(df: pd.DataFrame, now=None) -> pd.DataFrame:
     df['잔류일'] = df['코드'].map(lambda c: state.get(str(c), (0, None, ''))[1])
     df['편입상태'] = df['코드'].map(lambda c: state.get(str(c), (0, None, ''))[2])
     df['등재기준일'] = today if is_final else (last_day or '')
+    df['기록시작일'] = since
     return df
 
 
@@ -161,8 +170,8 @@ def mark_new(df: pd.DataFrame) -> pd.DataFrame:
       · 신규 — 지난번엔 8조건을 다 못 채웠는데 이번에 채운 종목
       · 이탈 — 지난번엔 8조건을 다 채웠는데 이번에 하나라도 깨진 종목
 
-    기준이 되는 '지난번'은 history.csv 에 기록된 **직전 실행 한 번**입니다.
-    같은 날 여러 번 돌리면 그 직전 실행이 기준이 됩니다.
+    기준이 되는 '지난번'은 history.csv 에 기록된 **오늘 이전의 마지막 실행**입니다.
+    하루에 여러 번 돌려도 늘 전 거래일 마감 결과와 비교합니다.
     """
     passed = set(df.loc[df['판정'] == '통과', '코드'])
     prev = set()
@@ -170,7 +179,8 @@ def mark_new(df: pd.DataFrame) -> pd.DataFrame:
         try:
             h = pd.read_csv(HISTORY, dtype={'코드': str})
             if len(h):
-                last_run = h['실행시각'].max()
+                before = h.loc[h['실행시각'].str[:10] < now_kst().strftime('%Y-%m-%d'), '실행시각']
+                last_run = before.max() if len(before) else h['실행시각'].max()
                 prev = set(h.loc[h['실행시각'] == last_run, '코드'])
         except Exception:
             prev = set()
@@ -245,15 +255,17 @@ CSV_COLS = ['코드', '종목명', '시장', '업종', '대분류', '주요제�
             # 최근 4분기 — 막대(|)로 이어 붙인 한 칸씩입니다 (2026-09-14).
             #  칸을 스무 개 늘리는 대신 이렇게 담습니다. 화면이 갈라 씁니다.
             '실적분기목록', '매출분기목록', 'EPS분기목록', '매출성장목록', 'EPS성장목록',
+            # 화면이 8조건과 점수의 근거를 실제 값으로 보여 줍니다 (web/lib/score-explain.ts)
+            '50일선', '150일선', '200일선', '200일선_1개월전', '일중변동5', '범위10', '고가20근접', '거래량5_50',
             '종합점수', '등급', '감점', '감점사유', '점수내역', '당일거래량비', '부적합사유',
-            *CONDS, '통과개수', '판정', '편입상태', '잔류일', '등재기준일', '신규', '이탈', '이탈사유', '관심', '관심메모', '주가추이']
+            *CONDS, '통과개수', '판정', '편입상태', '잔류일', '등재기준일', '기록시작일', '신규', '이탈', '이탈사유', '관심', '관심메모', '주가추이']
 
 
 # 표에 실제로 그려지는 종목(6개 이상 통과·관심)만 모든 정보를 담고,
 # 나머지는 통계용 최소 정보만 담습니다. 이렇게 하면 전송량이 1/4 로 줄어듭니다.
 SLIM_COLS = ['코드', '종목명', '시장', '업종', 'RS', '현재가', '등락률', '시가총액',
              '52주최고', '직전52주최고', '통과개수', '판정',
-             '편입상태', '잔류일', *CONDS]
+             '편입상태', '잔류일', '기록시작일', *CONDS]
 
 
 def _excluded_rows() -> list:

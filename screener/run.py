@@ -71,8 +71,14 @@ def main(argv) -> int:
             return 1
         sectors = data.load_sectors(s)
         log(f'업종 정보 {len(sectors):,}건')
+        from tools.fetch_wics import refresh_if_old
+        refresh_if_old()
         ohlcv = data.update_ohlcv(s, tickers=tickers)
         ohlcv = data.apply_intraday(ohlcv, s)
+        # 자동 실행: 오늘 시세가 없으면(휴장일 등) 전날 자료를 새 결과처럼 올리지 않습니다.
+        if '--today-only' in argv and ohlcv['date'].max().date() != dt.date.today():
+            log(f'오늘 시세가 없습니다(마지막 {ohlcv["date"].max():%Y-%m-%d}) — 결과를 만들지 않습니다.')
+            return 3
 
     log('8개 조건을 판정합니다.')
     df = rules.screen(ohlcv, tickers, sectors, s)
@@ -83,6 +89,9 @@ def main(argv) -> int:
     df = supply.apply(df, s)
     df = watchlist.attach(df)
     df = report.mark_new(df)
+    # 조건을 며칠째 지키는지 — 16시 이후 그날 첫 결과로만 갱신합니다. 점수(write_html·write_csv)보다 먼저 붙입니다.
+    if '--test' not in argv:
+        df = report.track_streak(df, closed=ohlcv['date'].max().date() == report.now_kst().date())
     stats = rules.summarize(df)
 
     path = report.write_html(df, stats, s)

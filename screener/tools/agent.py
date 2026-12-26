@@ -33,7 +33,7 @@ sys.path.insert(0, BASE)
 
 SITE = os.environ.get('SITE_URL', '').rstrip('/')
 KEY = os.environ.get('SCREENER_KEY', '')
-HOURS = [int(h) for h in os.environ.get('RUN_HOURS', '16').split(',') if h.strip()]
+HOURS = [int(h) for h in os.environ.get('RUN_HOURS', '10,12,14,16').split(',') if h.strip()]
 DAYS = [int(d) for d in os.environ.get('RUN_DAYS', '0,1,2,3,4').split(',') if d.strip()]
 POLL = int(os.environ.get('POLL_SECONDS', '30'))
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -109,9 +109,15 @@ def run_screening(reason: str) -> bool:
     log(f'▶ 스크리닝 시작 ({reason})')
     t0 = time.time()
     pull_watchlist()
-    r = subprocess.run([sys.executable, os.path.join(BASE, 'run.py')],
+    cmd = [sys.executable, os.path.join(BASE, 'run.py')]
+    if reason == 'schedule':
+        cmd.append('--today-only')
+    r = subprocess.run(cmd,
                        cwd=BASE, capture_output=True, text=True, timeout=60 * 90)
     tail = (r.stdout or '')[-1500:]
+    if r.returncode == 3 and reason == 'schedule':
+        log('· 오늘 시세가 없어 건너뜁니다 (휴장일) — 화면은 직전 결과를 유지합니다')
+        return True
     if r.returncode != 0:
         log(f'✗ 스크리닝 실패 (코드 {r.returncode})')
         log((r.stderr or '')[-1500:])

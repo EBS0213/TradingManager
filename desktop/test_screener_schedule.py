@@ -21,3 +21,9 @@ class ScheduleTests(unittest.TestCase):
   self.assertEqual(self.slot('2026-11-10T05:10'),'2026-11-10T04:30:00+09:00')
   now=dt.datetime.fromisoformat('2026-11-09T15:30:00+00:00')
   self.assertEqual(schedule.due_slot('US',now),'2026-11-10T00:30:00+09:00')
+ def test_korean_slots(self):
+  slot=lambda stamp:schedule.due_slot('KR',dt.datetime.fromisoformat(stamp+'+09:00'),(10,12,14,16))
+  self.assertIsNone(slot('2026-12-28T09:59'))
+  self.assertEqual(slot('2026-12-28T11:30'),'2026-12-28T10:00:00+09:00')
+  self.assertEqual(slot('2026-12-28T20:00'),'2026-12-28T16:00:00+09:00')
+  self.assertIsNone(slot('2026-12-26T16:00'))

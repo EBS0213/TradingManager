@@ -8,7 +8,7 @@
 //    차트는 화면이 /api/ohlcv 로 따로 받고, 그쪽은 로그인한 사람만 됩니다).
 //  · 계산은 스크리너 결과(stamp)가 바뀐 뒤 첫 방문 때 한 번만 합니다.
 //    결과는 screener_settings 의 setup_v{VERSION}_{시장} 에 담아 둡니다.
-//  · 일봉은 /api/ohlcv 가 담아 둔 것(ohlcv2_시장_코드)이 12시간 안쪽이면 그대로 씁니다.
+//  · 일봉은 /api/ohlcv 가 담아 둔 것(ohlcv3_시장_코드)이 12시간 안쪽이면 그대로 씁니다.
 // ============================================================
 import { NextResponse } from 'next/server'
 import { getSql } from '@/lib/db'
@@ -162,7 +162,7 @@ export async function GET(request) {
 /* /api/ohlcv 가 담아 둔 일봉이 있으면 그것을, 없으면 새로 받습니다 */
 async function loadBars(sql, market, code) {
   try {
-    const r = await sql`SELECT value, updated_at FROM screener_settings WHERE key = ${`ohlcv2_${market}_${code}`}`
+    const r = await sql`SELECT value, updated_at FROM screener_settings WHERE key = ${`ohlcv3_${market}_${code}`}`
     if (r.length && Array.isArray(r[0].value?.rows) && r[0].value.rows.length >= 260
         && Date.now() - new Date(r[0].updated_at).getTime() < OH_FRESH)
       return r[0].value.rows

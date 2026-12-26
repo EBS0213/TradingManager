@@ -244,7 +244,7 @@ function CompanyNews({ symbol, name }: { symbol: string; name: string }) {
     if (!data.ok || !Array.isArray(data.items)) throw new Error("종목 뉴스 응답을 확인할 수 없습니다.");
     return data;
   }, staleTime: 1_200_000, retry: 1, refetchOnWindowFocus: false });
-  return <Panel title={`${symbol} 관련 뉴스`} code="COMPANY NEWS">
+  return <Panel title={`${symbol} 관련 뉴스`} code="COMPANY NEWS" className={styles.newsPanel}>
     
     {query.isError ? <Retry text="관련 뉴스를 불러오지 못했습니다." onRetry={() => { void query.refetch(); }} fetching={query.isFetching} /> : null}
     {query.isPending ? <div className={styles.empty} role="status">관련 뉴스를 조회하고 있습니다…</div> : query.data?.items.length ? <div className={styles.newsList}>{query.data.items.map((item, index) => {
@@ -395,7 +395,7 @@ export default function EquityResearch({ initialSearch = "", peerSymbol = "", as
         step(); setTab(tabs[next][0]); document.getElementById(`${tabId}-${tabs[next][0]}`)?.focus();
       }}>{label}</button>)}</div>
       <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${shownTab}`}>
-        {shownTab === "financials" ? <Financials item={item} /> : shownTab === "technicals" ? <Technicals item={item} candles={candles} market={market} /> : shownTab === "research" ? <CompanyResearch key={selectedSymbol} symbol={selectedSymbol} name={item.name || selectedRow?.name || selectedSymbol} onNavigate={onNavigate} /> : shownTab === "calls" ? <CompanyCalls key={selectedSymbol} symbol={selectedSymbol} name={item.name || selectedRow?.name || selectedSymbol} /> : shownTab === "news" ? <CompanyNews key={selectedSymbol} symbol={selectedSymbol} name={item.name || selectedRow?.name || selectedSymbol} /> : shownTab === "trading" && item.kind !== "etf" ? <div style={{display:"grid",gridTemplateRows:"auto minmax(0,1fr)",gap:4,minHeight:0,height:"100%"}}><TradingScore symbol={selectedSymbol} market={market} /><Panel title="가격·거래량 · 피벗/이전 피벗" code={`${currency} · DAILY`}><div style={{height:420}}><StockPriceChart key={`tr-${item.symbol}`} tradingLevels high52={fundamentals?.high52} points={candles} currency={currency} symbol={item.symbol} market={market} historyStatus={item.historyStatus} /></div></Panel></div> : <div className={styles.overview}>
+        {shownTab === "financials" ? <Financials item={item} /> : shownTab === "technicals" ? <Technicals item={item} candles={candles} market={market} /> : shownTab === "research" ? <CompanyResearch key={selectedSymbol} symbol={selectedSymbol} name={item.name || selectedRow?.name || selectedSymbol} onNavigate={onNavigate} /> : shownTab === "calls" ? <CompanyCalls key={selectedSymbol} symbol={selectedSymbol} name={item.name || selectedRow?.name || selectedSymbol} /> : shownTab === "news" ? <CompanyNews key={selectedSymbol} symbol={selectedSymbol} name={item.name || selectedRow?.name || selectedSymbol} /> : shownTab === "trading" && item.kind !== "etf" ? <div className={styles.tradingTab}><TradingScore symbol={selectedSymbol} market={market} /><Panel title="가격·거래량 · 피벗/이전 피벗" code={`${currency} · DAILY`}><StockPriceChart key={`tr-${item.symbol}`} tradingLevels high52={fundamentals?.high52} points={candles} currency={currency} symbol={item.symbol} market={market} historyStatus={item.historyStatus} /></Panel></div> : <div className={styles.overview}>
           <div className={styles.leftColumn}>
             <Panel title="최근 거래" code="TRADING"><Metrics rows={[
               { label: "관측 시세", value: unitValue(item.price, currency) }, { label: "전일 종가", value: unitValue(item.previousClose, currency) },

@@ -94,8 +94,8 @@ export async function GET(request) {
 
   const long = q.get('span') === 'long'
   const key = long
-    ? `ohlcvL2_${market}_${code}`        // 일봉 10년치가 더해져 이름을 바꿨습니다
-    : `ohlcv2_${market}_${code}`        // 모양이 바뀌어 이름도 바꿨습니다
+    ? `ohlcvL3_${market}_${code}`        // 일봉 10년치가 더해져 이름을 바꿨습니다
+    : `ohlcv3_${market}_${code}`        // 모양이 바뀌어 이름도 바꿨습니다
   const TTL = ttlFor(market)
 
   let sql = null

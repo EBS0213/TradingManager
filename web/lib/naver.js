@@ -3,6 +3,8 @@
 //  · 화면이 열릴 때마다 긁지 않고 60초 동안 저장해 둔 값을 씁니다.
 //  · 한 곳이 실패해도 나머지는 그대로 보여줍니다 (부분 실패 허용).
 // ============================================================
+import { regularBars } from './kr-regular.mjs'
+
 const UA = {
   'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
     + '(KHTML, like Gecko) Chrome/126.0 Safari/537.36',
@@ -413,7 +415,8 @@ export async function fetchOhlcv(code, tf = 'day', bars = 120) {
     if (num(c) == null) continue
     rows.push({ d: day, o: num(o), h: num(h), l: num(l), c: num(c), v: num(v) })
   }
-  return rows.slice(-bars)
+  // 지난날 종가에 섞인 시간외 가격을 정규장 값으로 바꿉니다 (kr-regular.mjs)
+  return tf === 'day' ? regularBars(code, rows.slice(-bars)) : rows.slice(-bars)
 }
 
 /* ─────────────────────────────────────────────────────────────

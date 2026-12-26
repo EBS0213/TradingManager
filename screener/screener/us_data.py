@@ -63,3 +63,7 @@ def update_ohlcv(years=2.0,limit=None,**kwargs):
     _collect(*(['--limit',str(limit)] if limit else []))
     return import_cache(years)
 def load(years=2.0):return import_cache(years)
+def sessions():
+    """수집기가 적어 둔 최근 거래일(YYYYMMDD). 자료에서 통째로 빠진 날을 알아채는 데 씁니다."""
+    try:return json.loads((CACHE/'us-collection-status.json').read_text()).get('sessions') or []
+    except (OSError,ValueError):return []
