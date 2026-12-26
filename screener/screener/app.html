@@ -1458,7 +1458,7 @@ textarea.dump{width:100%;height:130px;font-family:ui-monospace,Menlo,monospace;f
       <label>거래일자<input type="date" id="lDate"></label>
       <label>시간<input type="time" id="lTime"></label>
       <label>종목명<input type="text" id="lName" list="flist"></label>
-      <label>티커<input type="text" id="lCode" placeholder="032580"></label>
+      <label>티커<input type="text" id="lCode" placeholder="005930"></label>
       <label>매매구분<select id="lSide"><option>매수</option><option>매도</option><option>매수+매도</option></select></label>
       <label>사용 전략<select id="lStrat">
         <option>추세추종</option><option>가치투자</option><option>이벤트드리븐</option>
@@ -3582,7 +3582,7 @@ function renderHold(){
   const tb = document.querySelector('#tHold tbody');
   tb.innerHTML = J.holdings.map((h, i) => `<tr>
     <td><input data-h="${i}" data-f="name" value="${esc(h.name || '')}"></td>
-    <td><input data-h="${i}" data-f="code" value="${esc(h.code || '')}" placeholder="032580"></td>
+    <td><input data-h="${i}" data-f="code" value="${esc(h.code || '')}" placeholder="005930"></td>
     <td><select data-h="${i}" data-f="market">
       <option${h.market !== '해외' ? ' selected' : ''}>국내</option>
       <option${h.market === '해외' ? ' selected' : ''}>해외</option></select></td>

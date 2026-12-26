@@ -99,10 +99,10 @@ class Investment(unittest.TestCase):
 
     def test_exact_company_name_resolution(self):
         import chat_worker as c
-        with patch.object(c,'remote',side_effect=[{'items':[{'name':'피델릭스','symbol':'032580'}]},{'items':[]}]):
-            self.assertEqual(c.resolve_company('피델릭스에 대해 설명해봐'),'032580')
-        with patch.object(c,'remote',return_value={'items':[{'name':'다른 피델릭스','symbol':'000001'}]}):
-            self.assertIsNone(c.resolve_company('피델릭스에 대해 설명해봐'))
+        with patch.object(c,'remote',side_effect=[{'items':[{'name':'삼성전자','symbol':'005930'}]},{'items':[]}]):
+            self.assertEqual(c.resolve_company('삼성전자에 대해 설명해봐'),'005930')
+        with patch.object(c,'remote',return_value={'items':[{'name':'다른 삼성전자','symbol':'000001'}]}):
+            self.assertIsNone(c.resolve_company('삼성전자에 대해 설명해봐'))
 
 
 if __name__=='__main__':unittest.main()
