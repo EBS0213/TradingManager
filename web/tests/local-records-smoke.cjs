@@ -12,7 +12,8 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function ready(){for(let i=0;i<100;i++){if(server.exitCode!==null)throw Error('Test server exited: '+logs.slice(-1500));try{if((await fetch(origin+'/api/auth/me')).ok)return;}catch{}await pause(200);}throw Error('Test server startup timed out');}
 async function api(path,body,method=body===undefined?'GET':'POST',extra={}){
  const response=await fetch(origin+path,{method,headers:{origin,'content-type':'application/json',...extra},...(body===undefined?{}:{body:JSON.stringify(body)})});
- const data=await response.json();assert(response.ok,`${path}: ${response.status} ${data.error||''}`);return data;
+ const text=await response.text();let data;try{data=JSON.parse(text)}catch{throw Error(`${method} ${path}: ${response.status}, not JSON: ${text.slice(0,300)||'(empty)'}`)}
+ assert(response.ok,`${method} ${path}: ${response.status} ${data.error||''}`);return data;
 }
 (async()=>{try{
  await pool.query(`CREATE SCHEMA ${schema}`);
@@ -70,4 +71,4 @@ await api('/api/board');await api('/api/admin/summary');
  if(browser){for(const c of browser.contexts())for(const p of c.pages())await p.screenshot({path:'../migration/personal-records-update/browser-test.png',fullPage:true}).catch(()=>{});await browser.close();}
  if(server&&server.exitCode===null){const stopped=once(server,'exit');server.kill('SIGTERM');await Promise.race([stopped,pause(5000)]);if(server.exitCode===null)server.kill('SIGKILL');}
  await pool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);await pool.end();
-}})().catch(e=>{console.error(e.stack);process.exitCode=1});
+}})().catch(e=>{console.error(e.stack);console.error('--- test server log (end) ---\n'+logs.slice(-4000));process.exitCode=1});
