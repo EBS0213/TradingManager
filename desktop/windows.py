@@ -16,7 +16,7 @@ import webbrowser
 
 from file_lock import flock, LOCK_EX, LOCK_NB
 from setup import fresh_config
-from local_config import base_url, available_port
+from local_config import base_url, available_port, record_version
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -126,6 +126,8 @@ def install(check_only=False, no_shortcut=False):
     # Never alter a running database, including a different checkout using these ports.
     for folder in ['data', 'logs', 'migration']:
         (ROOT / folder).mkdir(exist_ok=True)
+    if (ROOT / '.update/journal.json').exists():
+        raise RuntimeError('An update was interrupted. Run Start-Windows.cmd first; it restores the previous version.')
     envfile = ROOT / 'web/.env.local'
     marker = ROOT / 'data/windows-install.json'
     if envfile.exists() and not marker.exists():
@@ -154,6 +156,7 @@ def install(check_only=False, no_shortcut=False):
         subprocess.run([node, str(npm), 'ci'], cwd=ROOT / 'web', check=True)
         subprocess.run([node, '--env-file=.env.local', 'scripts/init-db.mjs'], cwd=ROOT / 'web', check=True)
         subprocess.run([node, str(npm), 'run', 'build'], cwd=ROOT / 'web', check=True)
+        record_version(ROOT)
         if not no_shortcut:
             shortcut()
         print('Installed. Open TradingManager on your Desktop or Start-Windows.cmd.')
@@ -176,7 +179,16 @@ def wait_web(process, url):
     raise RuntimeError('Web startup timed out; see logs/web.log.')
 
 
-def run(no_browser=False, smoke=False):
+def start_update():
+    """Hand over to the copy in .update/run. It waits until this launcher has released its lock."""
+    python = getattr(sys, '_base_executable', None) or sys.executable
+    subprocess.Popen([python, str(ROOT / '.update/run/updater.py'), 'apply', '--root', str(ROOT)],
+                     cwd=ROOT, creationflags=subprocess.CREATE_NEW_CONSOLE)
+
+
+def run(no_browser=False, smoke=False, updating=False):
+    if (ROOT / '.update/journal.json').exists() and not updating:
+        raise RuntimeError('An update was interrupted. Run Start-Windows.cmd; it restores the previous version.')
     node, _, pg = prerequisites()
     if not (ROOT / 'web/.next/BUILD_ID').exists():
         raise RuntimeError('Run Install-Windows.cmd first.')
@@ -193,7 +205,10 @@ def run(no_browser=False, smoke=False):
         print('TradingManager is already running.')
         return
     processes, streams = [], []
-    started = False
+    started = update = False
+    # Left over from an earlier session: the user has to press the button again.
+    ready = ROOT / '.update/ready.json'
+    ready.unlink(missing_ok=True)
     try:
         check_port(int(port))
         check_port(urlparse(config['DATABASE_URL']).port)
@@ -223,6 +238,10 @@ def run(no_browser=False, smoke=False):
             webbrowser.open(url)
         print('TradingManager is running. Keep this window open. Press Ctrl+C to stop.')
         while all(p.poll() is None for p in processes):
+            if ready.exists():
+                print('Restarting to finish the update...')
+                update = True
+                return
             time.sleep(1)
         raise RuntimeError('A local process stopped; see logs. Restart Start-Windows.cmd.')
     except KeyboardInterrupt:
@@ -244,6 +263,8 @@ def run(no_browser=False, smoke=False):
         if started:
             pgctl(pg, '-m', 'fast', '-w', 'stop', check=False)
         lock.close()
+        if update:
+            start_update()
 
 
 def main():
@@ -253,12 +274,13 @@ def main():
     parser.add_argument('--no-shortcut', action='store_true')
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--smoke', action='store_true')
+    parser.add_argument('--updating', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
         if args.action == 'install':
             install(args.check, args.no_shortcut)
         else:
-            run(args.no_browser, args.smoke)
+            run(args.no_browser, args.smoke, args.updating)
     except (RuntimeError, OSError, subprocess.CalledProcessError) as error:
         print('TradingManager:', error, file=sys.stderr)
         return 1

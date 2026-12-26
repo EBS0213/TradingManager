@@ -9,5 +9,7 @@ export async function register() {
     startOfficialCalls()
     const {startBriefSchedule}=await import('./lib/brief-writer')
     startBriefSchedule()
+    const {startUpdateChecks}=await import('./lib/app-update.mjs')
+    startUpdateChecks()
   }
 }

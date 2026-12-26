@@ -19,6 +19,17 @@ def read_config(root=ROOT):
     return result
 
 
+def record_version(root=ROOT):
+    """Keep the commit of this build next to the build itself. ZIP files from GitHub carry it in version.txt."""
+    root = Path(root)
+    try:
+        value = (root / 'desktop/version.txt').read_text(encoding='utf-8').strip()
+    except OSError:
+        value = ''
+    known = len(value) == 40 and all(c in '0123456789abcdef' for c in value)
+    (root / 'web/.next/TM26_VERSION').write_text(value if known else 'unknown', encoding='utf-8')
+
+
 def local_url(value):
     parsed = urlsplit(value)
     if (parsed.scheme != 'http' or parsed.hostname != '127.0.0.1'

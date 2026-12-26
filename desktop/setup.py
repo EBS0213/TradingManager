@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import sys
 from urllib.parse import urlparse
-from local_config import ROOT, read_config, write_config, base_url, available_port
+from local_config import ROOT, read_config, write_config, base_url, available_port, record_version
 from file_lock import flock, LOCK_EX, LOCK_NB
 
 
@@ -161,6 +161,7 @@ def install(root=ROOT, port=None):
             files.extend(Path(folder)/name for name in names if not name.endswith('.tsbuildinfo'))
         step('web-build', fingerprint(files)+npm_signature, lambda:(root/'web/.next/BUILD_ID').exists(),
              lambda:subprocess.run([npm,'run','build'], cwd=root/'web', check=True))
+        record_version(root)
         subprocess.run([sys.executable, str(root/'desktop/install.py')], check=True)
         print(f'TradingManager 설치 완료: {base_url(config)}', flush=True)
 

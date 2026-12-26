@@ -46,6 +46,35 @@ jobs:
         if: failure()
         shell: pwsh
         run: Get-ChildItem logs -Filter *.log | ForEach-Object { Write-Host $_.Name; Get-Content $_.FullName -Tail 50 }
+  # The app offers a new version only after every job whose name starts with "windows" has passed.
+  windows-update:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-update
+            options: ''
+          - name: windows-update-old
+            options: --from v1.1.1
+          - name: windows-update-manual
+            options: --from v1.1.1 --manual
+    name: ${{ matrix.name }}
+    env:
+      PYTHONUTF8: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch --depth 1 origin tag v1.1.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Real installation updated from a fake GitHub on this machine
+        run: python desktop/e2e_update.py ${{ matrix.options }}
   macos:
     runs-on: macos-latest
     timeout-minutes: 20

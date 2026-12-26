@@ -6,6 +6,12 @@ TradingManager — Windows edition
 4. Open the TradingManager desktop shortcut or Start-Windows.cmd.
 5. Keep the launcher window open. Press Ctrl+C in that window to stop.
 
+Updating
+- The app shows a notice when a new version is ready. Settings > Program update installs it.
+- First update of an older version: stop the app with Ctrl+C, copy the installed folder as a backup,
+  extract the new ZIP somewhere else, and run Update-Windows.cmd from the new folder.
+  Do not extract the new ZIP over the installed folder: leftover old files can break the installation.
+
 Personal records stay in data/postgres. Secrets stay in web/.env.local.
 Never upload these folders/files when sharing the program.
 
