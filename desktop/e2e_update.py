@@ -218,7 +218,8 @@ def main_flow(folder):
         'web/app/api/local/status/route.js': "export const dynamic='force-dynamic'\nexport const GET=()=>Response.json({ok:false},{status:503})\n",
         'web/scripts/init-db.mjs': base['web/scripts/init-db.mjs'][0].decode().replace('process.exit(0)', 'await sql`DROP TABLE e2e_record`\nprocess.exit(0)')})
     COMMITS.append(A)
-    root = folder / 'Trading Manager 시험'
+    # PostgreSQL's own tools read arguments in the system code page, which is English on GitHub's Windows.
+    root = folder / ('Trading Manager' if WINDOWS else 'Trading Manager 시험')
     unpack(VERSIONS[A], root)
     tag = secrets.token_hex(4)
     app = Installation(root)
@@ -233,7 +234,7 @@ def main_flow(folder):
             assert app.service.query('CREATE DATABASE tm26').returncode == 0
             subprocess.run([shutil.which('node'), '--env-file=.env.local', 'scripts/init-db.mjs'], cwd=root / 'web', check=True)
             app.wait_open()
-        app.sql("CREATE TABLE e2e_record(note text); INSERT INTO e2e_record VALUES('매매 기록')")
+        app.sql("CREATE TABLE e2e_record(note text); INSERT INTO e2e_record VALUES('trade record')")
         for name, text in {'screener/data/mine.csv': 'mine', '내 메모.txt': 'mine', 'web/app/index/mine.txt': 'mine'}.items():
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text(text, encoding='utf-8')
@@ -242,7 +243,7 @@ def main_flow(folder):
         def check(version):
             assert app.update.installed() == version, app.update.installed()
             assert app.private() == private, 'private files changed'
-            assert app.sql('SELECT note FROM e2e_record') == '매매 기록'
+            assert app.sql('SELECT note FROM e2e_record') == 'trade record'
             assert (root / 'web/app/index/mine.txt').exists()
             assert (root / 'web/운영변경안내.txt').exists() == (version == A)
             assert not app.update.journal_file.exists()
@@ -286,14 +287,14 @@ def main_flow(folder):
 def first_update(folder, tag, manual):
     if not WINDOWS:
         raise SystemExit('Windows only')
-    root, new = folder / '예전 TradingManager', folder / 'TradingManager-main'
+    root, new = folder / 'Trading Manager', folder / 'TradingManager-main'
     unpack(archive(tag), root)
     unpack(archive('HEAD'), new)
     print('* install', tag, flush=True)
     subprocess.run([sys.executable, str(root / 'desktop/windows.py'), 'install', '--no-shortcut'], check=True)
     app = Installation(root)
     app.service.database_up()
-    app.sql("CREATE TABLE e2e_record(note text); INSERT INTO e2e_record VALUES('매매 기록')")
+    app.sql("CREATE TABLE e2e_record(note text); INSERT INTO e2e_record VALUES('trade record')")
     app.service.database_down()
     for name in ['screener/data/mine.csv', '내 메모.txt']:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -316,7 +317,7 @@ def first_update(folder, tag, manual):
             subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(new / 'desktop/first-update.ps1'), '-Target', str(root), '-Yes', '-NoBrowser'], check=True)
             app.wait_open()
         assert app.private() == private
-        assert app.sql('SELECT note FROM e2e_record') == '매매 기록'
+        assert app.sql('SELECT note FROM e2e_record') == 'trade record'
         assert app.update.installed() == (new / 'desktop/version.txt').read_text().strip()
         assert not (root / 'web/tests/aviation.test.mjs').exists()
         print('PASS first update from', tag, flush=True)
