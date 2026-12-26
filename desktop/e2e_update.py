@@ -336,7 +336,10 @@ def main():
     args = parser.parse_args()
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), GitHub)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    folder = Path(tempfile.mkdtemp(prefix='tmu-', dir=args.folder)).resolve()
+    # Not mkdtemp: on Windows it makes a folder that inherits no permissions, and initdb and pg_ctl
+    # drop administrator rights before they use it. A normal folder is also what a real user has.
+    folder = Path(args.folder or tempfile.gettempdir()).resolve() / f'tmu-{secrets.token_hex(4)}'
+    folder.mkdir()
     os.environ['TM26_UPDATE_TEST_URL'] = f'http://127.0.0.1:{server.server_port}'
     os.environ['TM26_UPDATE_TEST_AGENTS'] = str(folder / 'agents')
     os.environ['PYTHONUTF8'] = '1'

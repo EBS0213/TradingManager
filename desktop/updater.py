@@ -525,6 +525,7 @@ class Update:
                 else:
                     service.database_down()
                 self.fail(error, state)
+                self.status(launcher=service.pid)
                 if state == 'rolledback':
                     self.clean()
                 raise error
@@ -557,6 +558,8 @@ class Update:
                 self.journal_file.unlink(missing_ok=True)
                 return
             print('중단된 업데이트를 정리합니다…', flush=True)
+            if plan['phase'] == 'start':
+                service.settle()
             if plan['phase'] == 'start' and service.running():
                 try:
                     self.verify(plan['build'], service, 30)
@@ -649,6 +652,9 @@ class Service:
         run(f'ALTER DATABASE {loading} RENAME TO {name}')
         run(f'DROP DATABASE {replaced} WITH (FORCE)')
 
+    def settle(self):
+        pass
+
     def finish(self, plan):
         pass
 
@@ -706,9 +712,18 @@ class WindowsService(Service):
     def alive(self):
         return self.process.poll() is None if self.process else self.running()
 
+    def settle(self):
+        """A launcher started just before the updater disappeared may not hold its lock yet."""
+        for _ in range(10):
+            if self.running():
+                return
+            time.sleep(1)
+
     def stop_new(self, plan):
-        # After a restart of the computer the number may belong to another program, so check the lock first.
-        if plan.get('launcher') and self.running():
+        # After a restart of the computer the number may belong to another program. Trust it only when
+        # we started that process ourselves or a launcher of this installation still holds its lock.
+        ours = self.process is not None and self.process.poll() is None
+        if plan.get('launcher') and (ours or self.running()):
             subprocess.run(['taskkill.exe', '/PID', str(plan['launcher']), '/T', '/F'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             self.stop()
         self.database_down()
