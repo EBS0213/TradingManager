@@ -7,6 +7,7 @@ import TerminalDesk from "@/components/fincept/TerminalDesk";
 import { searchKey } from "@/components/fincept/data";
 import { ArrowLeft, ArrowRight, Terminal, LayoutGrid } from "lucide-react";
 import { HistoryViewContext } from "@/components/app/HistoryView";
+import AppUpdateNotice from "@/components/app/AppUpdateNotice";
 import FirstRunTour from "@/components/app/FirstRunTour";
 import GlobalSearch, { type Security } from "@/components/app/GlobalSearch";
 import { isIndexTerm, securityPage } from "@/lib/terminal/security-search.mjs";
@@ -219,6 +220,7 @@ export default function TerminalWorkspace({ initialArea = "terminal", initialPag
       </main>}
       {frameStarted && <div className="tm-legacy-content" hidden={native}><iframe ref={frame} src={`/screener/view?workspace=1#${initialFramePage}`} title="TradingManager 트레이딩 및 리서치" onLoad={syncFrame} /></div>}
       <footer className="fc-statusbar"><span><i/> TradingManager</span><span>EQ · FX · FI · CM · CR</span><WorkspaceClock/></footer>
+      {selection.page !== "admin" && <AppUpdateNotice/>}
       <FirstRunTour/>
     </div>
   </HistoryViewContext.Provider></QueryClientProvider></Provider>;

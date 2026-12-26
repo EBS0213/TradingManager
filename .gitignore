@@ -10,6 +10,7 @@ data/
 logs/
 migration/
 distribution/
+.update/
 **/data/
 **/logs/
 **/cache/

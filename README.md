@@ -61,6 +61,31 @@ Windows 설치기는 별도 PostgreSQL 클러스터를 `data/postgres`에 만듭
 
 확인만 하려면 `py -3 desktop/windows.py install --check`를 실행합니다.
 
+### 업데이트
+
+새 버전이 나오면 화면 왼쪽 아래에 알림이 뜹니다. **설정 → 프로그램 업데이트**에서 바뀐 내용을 보고 **업데이트**를 누르면 됩니다. 누르기 전에는 아무것도 내려받거나 바꾸지 않습니다.
+
+- 새 버전은 옆에서 먼저 받아 만들어 보고, 성공했을 때만 바꿉니다. 그동안은 프로그램을 계속 쓸 수 있고, 바꿀 때 잠깐 꺼졌다 켜집니다.
+- 매매 기록(`data`), 설정과 API 키(`web/.env.local`), 직접 만든 파일은 건드리지 않습니다. 바꾸기 전에 기록을 `data/backups`에 백업합니다.
+- 새 버전이 열리지 않으면 이전 버전과 기록으로 자동으로 되돌립니다. 중간에 컴퓨터가 꺼졌다면 다음에 실행할 때 되돌립니다.
+- 직접 고친 프로그램 파일은 새 파일로 바뀌고, 고친 내용은 `data/changed-files`에 남습니다. `screener/config.yaml`은 고친 내용을 그대로 씁니다.
+- 하루 네 번쯤 GitHub에서 최신 버전 번호와 자동 검사 결과만 확인합니다. 이용자 정보는 보내지 않으며, 같은 화면에서 끌 수 있습니다.
+- git으로 받은 개발용 폴더에서는 동작하지 않습니다.
+
+#### 업데이트 기능이 없는 예전 버전에서 처음 업데이트하기 (Windows)
+
+새 ZIP을 기존 폴더에 덮어쓰지 마세요. 없어진 옛 파일이 남아 설치가 실패할 수 있습니다.
+
+1. 실행 창에서 `Ctrl+C`로 TradingManager를 끕니다.
+2. 만약을 위해 설치 폴더 전체를 다른 곳에 복사해 둡니다.
+3. [새 ZIP](https://github.com/EBS0213/TradingManager/archive/refs/heads/main.zip)을 기존 설치 폴더가 **아닌 곳**에 압축 해제합니다.
+4. 새로 푼 폴더의 `Update-Windows.cmd`를 실행합니다. 설치된 폴더를 바탕화면 바로가기로 찾아 보여 주면 확인하고 `Y`를 누릅니다. 찾지 못하면 폴더 경로를 붙여 넣습니다.
+5. 끝나면 프로그램이 열립니다. 바로가기와 설치 폴더는 그대로이고, 새로 푼 폴더는 지워도 됩니다.
+
+직접 하려면 끈 뒤에 기존 폴더의 이름을 바꾸고, 새 ZIP의 내용을 **원래 이름과 위치**의 폴더에 풉니다. 이름을 바꾼 폴더에서 `data`, `web/.env.local`, `screener/data`만 같은 위치로 옮기고 `Install-Windows.cmd`를 실행합니다.
+
+macOS의 예전 버전도 같은 방법으로 직접 옮기고 `Install-macOS.command`를 실행합니다.
+
 ### macOS 설치
 
 Apple Silicon Mac에서는 압축을 완전히 해제한 뒤 `Install-macOS.command`(또는 `설치.command`)를 더블클릭합니다. 설치 파일이 Homebrew·Node.js·Python·PostgreSQL 18·Apple 개발 도구를 확인하고 필요한 준비를 이어서 안내합니다. 처음 Homebrew나 Apple 개발 도구를 설치할 때 운영체제 승인 또는 암호 입력이 필요할 수 있습니다. 공식 Homebrew 설치 절차: https://docs.brew.sh/Installation

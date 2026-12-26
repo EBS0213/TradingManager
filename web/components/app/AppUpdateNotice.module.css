@@ -1,0 +1,4 @@
+.notice{position:fixed;left:12px;bottom:40px;z-index:1050;display:grid;gap:9px;width:min(340px,calc(100vw - 24px));padding:12px 14px;border:1px solid var(--tm-panel-border,rgba(237,161,44,.28));background:#131313;color:#dedede;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.notice p{margin:0;line-height:1.6;overflow-wrap:anywhere}
+.notice b{display:block;color:#edaa48}
+.notice div{display:flex;flex-wrap:wrap;gap:7px}
