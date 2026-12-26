@@ -12,6 +12,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="ko">
+      <head><script src="/windows-scrollbar.js" /></head>
       <body style={{ margin: 0 }}>{children}<ChatWidget /><AutoUpdate /></body>
     </html>
   )

@@ -185,7 +185,7 @@
 .etfHoldings td:last-child,.etfHoldings th:last-child{text-align:right}
 .etfHoldings td:first-child{color:#ff9f1a;font-weight:600}
 
-.listCol table{width:100%}.listCol th,.listCol td{padding-left:5px;padding-right:5px}
+.listCol table{width:100%}.listCol th,.listCol td{padding-left:calc(5px - var(--tm-scroll-gutter,0px)/11);padding-right:calc(5px - var(--tm-scroll-gutter,0px)/11)}
 
 /* 스크리너에서 들어왔을 때: 같은 업종 / 전체 종목 */
 .peerHead{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 8px;flex:none;border-bottom:1px solid var(--tm-divider-border,rgba(237,161,44,.18));font-size:12px}
