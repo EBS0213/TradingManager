@@ -28,6 +28,8 @@ await sql`
     finished_at TIMESTAMPTZ,
     status TEXT NOT NULL DEFAULT 'requested'
   )`
+// 예전 설치에는 이 칸이 없습니다.
+await sql`ALTER TABLE screener_job ADD COLUMN IF NOT EXISTS market TEXT NOT NULL DEFAULT 'KR'`
 await sql`
   CREATE TABLE IF NOT EXISTS screener_heartbeat (
     id INTEGER PRIMARY KEY,
