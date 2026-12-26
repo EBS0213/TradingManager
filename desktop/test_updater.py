@@ -257,6 +257,32 @@ class Updating(unittest.TestCase):
         self.assertEqual((self.status()['state'], self.status()['error']), ('rolledback', '새 버전이 정상으로 열리지 않았습니다.'))
         self.assertFalse(self.update.journal_file.exists())
 
+    def test_a_finished_state_is_written_together_with_the_launcher(self):
+        """Whoever reads the state may act on it at once, so it must never appear with an old launcher number."""
+        finished, write = [], updater.write_json
+
+        def record(path, value):
+            if path == self.update.status_file and value['state'] != 'running':
+                finished.append((value['state'], value.get('launcher')))
+            write(path, value)
+
+        def start(service, plan):
+            service.pid = (service.pid or 100) + 1
+        with patch.object(updater, 'write_json', record), patch.object(Service, 'start', start):
+            for healthy, broken, state, launcher in [(False, None, 'rolledback', 102), (True, 'dump', 'rolledback', 103), (False, 'restore', 'failed', 105)]:
+                self.update.prepare(NEW, self.service)
+                self.service.healthy = healthy
+                with patch.object(Service, broken, side_effect=UpdateError('x')) if broken else contextlib.nullcontext(), self.assertRaises(UpdateError):
+                    self.update.apply(self.service)
+                self.assertEqual(finished, [(state, launcher)])
+                finished.clear()
+            Fake(self.root).recover(Service(self.root))
+            finished.clear()
+            self.service.healthy = True
+            self.update.prepare(NEW, self.service)
+            self.update.apply(self.service)
+            self.assertEqual(finished, [('done', 106)])
+
     def test_a_clock_that_stands_still_does_not_mix_up_folders(self):
         edited = self.root / 'web/app/page.js'
         with patch.object(updater.time, 'strftime', return_value='20260101-000000'), patch.object(updater.time, 'time_ns', return_value=1):

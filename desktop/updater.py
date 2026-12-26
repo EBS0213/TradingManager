@@ -368,13 +368,14 @@ class Update:
         for name in RUN_FILES:
             shutil.copyfile(source / name, self.dir / 'run' / name)
 
-    def fail(self, error, state):
+    def fail(self, error, state, **values):
+        """Everything about the end goes into one write, because a reader may act on the state at once."""
         if not isinstance(error, UpdateError):
             with contextlib.suppress(OSError), (self.root / 'logs/update.log').open('a', encoding='utf-8') as log:
                 import traceback
                 traceback.print_exception(type(error), error, error.__traceback__, file=log)
         text = str(error) if isinstance(error, UpdateError) else '예상하지 못한 오류가 났습니다. logs/update.log를 확인하세요.'
-        self.status(state=state, error=text, finishedAt=now())
+        self.status(state=state, error=text, finishedAt=now(), **values)
         print(text, file=sys.stderr, flush=True)
 
     # ---- swap --------------------------------------------------------------------------------
@@ -533,8 +534,7 @@ class Update:
                     service.start(plan)
                 else:
                     service.database_down()
-                self.fail(error, state)
-                self.status(launcher=service.pid)
+                self.fail(error, state, launcher=service.pid)
                 if state == 'rolledback':
                     self.clean()
                 raise error
