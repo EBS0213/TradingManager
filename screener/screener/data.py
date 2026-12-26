@@ -167,10 +167,13 @@ def update_ohlcv(s, days: int = 400, verbose: bool = True,
         except Exception:
             have = pd.DataFrame()
 
+    legacy = len(have) > 0 and 'official' not in have
     # 캐시가 있으면 최근 20일만, 없으면 전체 기간을 받습니다.
     if len(have):
         last = have['date'].max().date()
         start = min(last - dt.timedelta(days=7), end - dt.timedelta(days=20))
+        if legacy:      # 정규장 확인 전에 저장한 자료 — 시간외 가격이 섞이기 시작한 날부터 한 번 다시 받습니다
+            start = min(start, regular.SINCE.date() - dt.timedelta(days=7))
         mode = f'최근 {(end - start).days}일치 갱신'
     else:
         start = end - dt.timedelta(days=int(days * 1.6))
@@ -213,6 +216,8 @@ def update_ohlcv(s, days: int = 400, verbose: bool = True,
             # 분할·감자로 과거 가격이 다시 조정됐거나 처음 들어온 종목은 전체 기간을 새로 받습니다.
             #  최근 며칠만 바꾸면 옛 가격과 척도가 달라 이동평균·52주 고저가 틀어집니다.
             redo = regular.adjusted_codes(new, have) | (set(new['code']) - set(have['code']))
+            if not legacy:      # 업데이트한 날 받지 못해 아직 한 번도 확인하지 않은 종목
+                redo |= set(have.loc[have['official'].isna() & (have['date'] >= regular.SINCE), 'code']) & set(new['code'])
             if redo:
                 first = min(have['date'].min().date(), end - dt.timedelta(days=int(days * 1.6)))
                 with cf.ThreadPoolExecutor(max_workers=s.max_workers) as ex:

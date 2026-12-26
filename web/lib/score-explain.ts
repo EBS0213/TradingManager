@@ -46,7 +46,7 @@ export function conditionList(row: ScoreRow, market: Market): Condition[] {
   return rows.map(([name, rule, actual], i) => ({ id: `c${i + 1}`, mark: MARKS[i], name, rule, actual, pass: row[`c${i + 1}`] === true }));
 }
 
-/** 한국은 2026-12-24부터 기록을 시작했습니다. 기록 시작일이 없는 회차는 첫 기록 전 결과입니다. */
+/** 한국은 설치한 컴퓨터의 첫 16시 결과부터 기록합니다. 기록 시작일이 없는 회차는 첫 기록 전 결과입니다. */
 const notStarted = (row: ScoreRow, market: Market) => market === "KR" && !text(row["기록시작일"]);
 const sinceText = (row: ScoreRow) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text(row["기록시작일"])); return m ? `${+m[1]}년 ${+m[2]}월 ${+m[3]}일` : ""; };
 

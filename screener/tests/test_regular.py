@@ -110,6 +110,40 @@ class Regular(unittest.TestCase):
         self.assertEqual(closes(out)['0803'], 500)
         self.assertEqual(len(out), 4)
 
+    def test_cache_saved_before_the_update_is_corrected_once(self):
+        # 예전 판이 저장한 10월 종가(1,100)는 시간외 가격입니다. 업데이트 뒤 첫 회차에서 정규장 종가(1,050)로 바뀌어야 합니다.
+        full = pd.concat([bars(c, [('2026-08-03', 1000, 1010, 990, 1000), ('2026-10-01', 1000, 1100, 990, 1100), ('2026-10-02', 1060, 1070, 1040, 1060),
+                                   ('2026-12-23', 1060, 1070, 1040, 1060), ('2026-12-24', 1060, 1070, 1040, 1065)]) for c in ('111111', '222222')])
+        daily = [{'date': D('2026-10-01'), 'close': 1100, 'base': 1000}, {'date': D('2026-10-02'), 'close': 1060, 'base': 1050},
+                 {'date': D('2026-12-23'), 'close': 1060, 'base': 1060}, {'date': D('2026-12-24'), 'close': 1065, 'base': 1060}]
+        quote = {'date': '2026-12-24', 'open': 1060, 'high': 1070, 'low': 1040, 'close': 1065, 'base': 1060}
+        by_code = {c: g for c, g in full.groupby('code')}
+        src = Src({c: quote for c in by_code}, {c: daily for c in by_code}, dict(by_code))
+        src.session = lambda code, day: {'high': 1070, 'low': 1040, 'close': 1065}
+        real, starts = src.ohlcv, []
+
+        def ohlcv(code, start, end):
+            starts.append((code, start))
+            return real(code, start, end)
+        src.ohlcv = ohlcv
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = os.path.join(tmp, 'o.parquet')
+            full.to_parquet(cache, index=False)
+            s = types.SimpleNamespace(max_workers=1, keep_days=0)
+            old = lambda df, code: df[(df['code'] == code) & (df['date'] == D('2026-10-01'))]['close'].item()
+            with mock.patch.object(data, 'CACHE', cache), mock.patch.object(data, 'REGULAR', os.path.join(tmp, 'web')), \
+                    mock.patch.object(data, 'source', return_value=src), mock.patch.object(data, '_prefilter', return_value=['111111', '222222']):
+                src.full.pop('222222')                                      # 업데이트한 날 한 종목은 받지 못했습니다
+                first = data.update_ohlcv(s, verbose=False, tickers=pd.DataFrame())
+                self.assertEqual((old(first, '111111'), old(first, '222222')), (1050, 1100))
+                src.full['222222'] = by_code['222222']                      # 다음 회차에 이어서 바로잡습니다
+                second = data.update_ohlcv(s, verbose=False, tickers=pd.DataFrame())
+                self.assertEqual((old(second, '111111'), old(second, '222222')), (1050, 1050))
+                self.assertEqual(second[second['date'] < D('2026-09-14')]['close'].tolist(), [1000, 1000])
+                starts.clear()
+                data.update_ohlcv(s, verbose=False, tickers=pd.DataFrame())
+                self.assertTrue(all(start > dt.date(2026, 10, 2) for _, start in starts))   # 그 뒤로는 최근 며칠만 받습니다
+
 
 if __name__ == '__main__':
     unittest.main()
